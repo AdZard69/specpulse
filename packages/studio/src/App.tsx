@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { diffSnapshots, type ArchNode, type ClassEntity, type CommitSnapshot } from '@specpulse/schema';
 import { HldCanvas } from './components/HldCanvas.js';
 import { UmlCanvas } from './components/UmlCanvas.js';
@@ -10,6 +10,7 @@ import { ThemeStudioModal } from './components/ThemeStudioModal.js';
 import {
   getThemeById,
   getThemeCssVars,
+  isLightTheme,
   loadStudioPrefs,
   saveStudioPrefs,
   type StudioPrefs
@@ -41,10 +42,16 @@ export const App: React.FC = () => {
   const [selectedClass, setSelectedClass] = useState<ClassEntity | null>(null);
 
   const activeTheme = useMemo(() => getThemeById(prefs.themeId), [prefs.themeId]);
-  const themeStyle = useMemo(
-    () => getThemeCssVars(activeTheme, prefs) as React.CSSProperties,
-    [activeTheme, prefs]
-  );
+  const themeVars = useMemo(() => getThemeCssVars(activeTheme, prefs), [activeTheme, prefs]);
+  const themeStyle = themeVars as React.CSSProperties;
+
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    for (const [k, v] of Object.entries(themeVars)) {
+      root.style.setProperty(k, v);
+    }
+    root.style.colorScheme = isLightTheme(activeTheme) ? 'light' : 'dark';
+  }, [activeTheme, themeVars]);
 
   const updatePrefs = useCallback((patch: Partial<StudioPrefs>) => {
     setPrefs((prev) => {

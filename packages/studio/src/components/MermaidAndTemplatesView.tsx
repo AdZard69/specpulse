@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import mermaid from 'mermaid';
 import type { CommitSnapshot } from '@specpulse/schema';
-import type { StudioTheme } from '../themes/themeRegistry.js';
+import { isLightTheme, type StudioTheme } from '../themes/themeRegistry.js';
 
 export const MermaidAndTemplatesView: React.FC<{
   snapshot: CommitSnapshot;
@@ -18,12 +18,37 @@ export const MermaidAndTemplatesView: React.FC<{
   useEffect(() => {
     if (mode !== 'mermaid' || !lens) return;
     let cancelled = false;
+    const t = theme.tokens;
 
     mermaid.initialize({
       startOnLoad: false,
-      theme: theme.mermaidTheme,
+      theme: 'base',
       look: theme.mermaidLook,
-      securityLevel: 'loose'
+      securityLevel: 'loose',
+      themeVariables: {
+        darkMode: !isLightTheme(theme),
+        background: t.bg,
+        primaryColor: t.panel2,
+        primaryTextColor: t.text,
+        primaryBorderColor: t.accent,
+        secondaryColor: t.panel,
+        secondaryTextColor: t.text,
+        secondaryBorderColor: t.violet,
+        tertiaryColor: t.bg,
+        tertiaryTextColor: t.text,
+        lineColor: t.accent,
+        textColor: t.text,
+        mainBkg: t.panel2,
+        nodeBorder: t.accent,
+        clusterBkg: t.panel,
+        clusterBorder: t.borderDashed,
+        edgeLabelBackground: t.panel,
+        actorBkg: t.panel2,
+        actorBorder: t.accent,
+        actorTextColor: t.text,
+        signalColor: t.text,
+        signalTextColor: t.text
+      }
     });
 
     const id = `sp_mmd_${++renderCounter.current}`;

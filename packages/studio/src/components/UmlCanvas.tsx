@@ -16,7 +16,7 @@ import {
 } from '@xyflow/react';
 import type { ClassEntity, ClassRelation, CommitSnapshot, DiffStatus, SnapshotDiff } from '@specpulse/schema';
 import { diffColor, runElkLayout } from '../utils/elkLayout.js';
-import type { GridStyle, StudioTheme } from '../themes/themeRegistry.js';
+import { isLightTheme, type GridStyle, type StudioTheme } from '../themes/themeRegistry.js';
 
 interface UmlNodeData extends Record<string, unknown> {
   entity: ClassEntity;
@@ -43,6 +43,7 @@ const UmlClassCard: React.FC<NodeProps> = ({ data }) => {
       style={{
         width: 265,
         background: 'var(--panel)',
+        color: 'var(--text)',
         border: `1.5px solid ${ring ?? (isGod ? 'var(--red)' : 'var(--border)')}`,
         borderRadius: 8,
         boxShadow: 'var(--shadow)',
@@ -72,7 +73,7 @@ const UmlClassCard: React.FC<NodeProps> = ({ data }) => {
                 placeItems: 'center',
                 fontSize: 11,
                 background: entity.stereotype === 'interface' ? 'var(--violet)' : 'var(--accent)',
-                color: '#06101f'
+                color: 'var(--on-accent)'
               }}
             >
               {BADGE_CHAR[entity.stereotype]}
@@ -184,8 +185,8 @@ export const UmlCanvas: React.FC<{
             source: r.fromClassId,
             target: r.toClassId,
             label: `${r.label ?? r.kind}${r.multiplicity ? ` (${r.multiplicity})` : ''}`,
-            labelStyle: { fill: 'var(--text)', fontSize: 10, fontWeight: 600 },
-            labelBgStyle: { fill: 'var(--panel)', fillOpacity: 0.9 },
+            labelStyle: { fill: theme.tokens.text, fontSize: 10, fontWeight: 600 },
+            labelBgStyle: { fill: theme.tokens.panel, fillOpacity: 0.94 },
             style: {
               stroke: color,
               strokeWidth: 1.7,
@@ -200,7 +201,7 @@ export const UmlCanvas: React.FC<{
     return () => {
       active = false;
     };
-  }, [activeClasses, activeRelations, diff, showProposed, onSelectClass, setFlowNodes, setFlowEdges]);
+  }, [activeClasses, activeRelations, diff, showProposed, theme, onSelectClass, setFlowNodes, setFlowEdges]);
 
   const bgVariant =
     gridStyle === 'lines'
@@ -227,6 +228,8 @@ export const UmlCanvas: React.FC<{
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         nodeTypes={nodeTypes}
+        colorMode={isLightTheme(theme) ? 'light' : 'dark'}
+        style={{ background: theme.tokens.bg }}
         fitView
       >
         {gridStyle !== 'none' ? <Background variant={bgVariant} color="var(--bg-grid)" gap={20} /> : null}

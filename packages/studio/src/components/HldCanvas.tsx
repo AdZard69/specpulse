@@ -17,7 +17,7 @@ import {
 import type { ArchEdge, ArchNode, CommitSnapshot, DiffStatus, SnapshotDiff } from '@specpulse/schema';
 import { TechIcon } from '../icons/TechIcon.js';
 import { diffColor, runElkLayout } from '../utils/elkLayout.js';
-import type { GridStyle, StudioTheme } from '../themes/themeRegistry.js';
+import { isLightTheme, type GridStyle, type StudioTheme } from '../themes/themeRegistry.js';
 
 interface HldNodeData extends Record<string, unknown> {
   archNode: ArchNode;
@@ -42,6 +42,7 @@ const HldNodeCard: React.FC<NodeProps> = ({ data }) => {
       style={{
         width: 220,
         background: 'var(--panel)',
+        color: 'var(--text)',
         border: `2px dashed ${ring ?? (archNode.healthStatus === 'FAIL' ? 'var(--red)' : 'var(--border-dashed)')}`,
         borderRadius: 'var(--node-radius)',
         padding: '10px 12px',
@@ -215,8 +216,8 @@ export const HldCanvas: React.FC<{
             target: e.toId,
             animated: animateEdges && (e.isAsync || e.isCycle),
             label: showLabel ? `${prefix}${e.protocol}${guard}${flag}` : undefined,
-            labelStyle: { fill: 'var(--text)', fontSize: 10.5, fontWeight: 600 },
-            labelBgStyle: { fill: 'var(--panel)', fillOpacity: 0.92 },
+            labelStyle: { fill: theme.tokens.text, fontSize: 10.5, fontWeight: 600 },
+            labelBgStyle: { fill: theme.tokens.panel, fillOpacity: 0.94 },
             style: {
               stroke,
               strokeWidth: e.isCycle || e.isLayerViolation ? 2.4 : 1.5,
@@ -231,7 +232,7 @@ export const HldCanvas: React.FC<{
     return () => {
       active = false;
     };
-  }, [visibleNodes, visibleEdges, mode, diff, animateEdges, onSelectNode, setFlowNodes, setFlowEdges]);
+  }, [visibleNodes, visibleEdges, mode, diff, animateEdges, theme, onSelectNode, setFlowNodes, setFlowEdges]);
 
   const bgVariant =
     gridStyle === 'lines'
@@ -263,6 +264,8 @@ export const HldCanvas: React.FC<{
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
         nodeTypes={nodeTypes}
+        colorMode={isLightTheme(theme) ? 'light' : 'dark'}
+        style={{ background: theme.tokens.bg }}
         fitView
       >
         {gridStyle !== 'none' ? <Background variant={bgVariant} color="var(--bg-grid)" gap={20} /> : null}
