@@ -87,7 +87,7 @@ export default router;
     assert.equal(snapshot.states[0].entityName, 'OrderStatus');
     assert.ok(snapshot.classes.some((c) => c.name === 'GatewayFactory' && c.patternTag === 'Factory'));
     assert.ok(snapshot.classRelations.some((r) => r.kind === 'extends'));
-    assert.ok(snapshot.sequences.some((s) => s.entrypoint.includes('POST /batch-pay')));
+    assert.ok(snapshot.sequences.some((s) => s.entrypoint.includes('POST /payments/batch-pay')));
     assert.ok(snapshot.findings.some((f) => f.ruleId === 'SP-01'));
     assert.ok(snapshot.findings.some((f) => f.ruleId === 'SP-03'));
     assert.ok(snapshot.findings.some((f) => f.ruleId === 'SP-04'));

@@ -3,8 +3,7 @@ import { Project } from 'ts-morph';
 import {
   CommitSnapshotSchema,
   type CommitSnapshot,
-  type DesignDecision,
-  type DrillQuestion
+  type DesignDecision
 } from '@specpulse/schema';
 import { parsePrismaSchema } from './prisma-parser.js';
 import { extractInfraSummary, buildDefaultLenses } from './infra-extractor.js';
@@ -24,9 +23,9 @@ export interface AnalyzeOptions {
   enrichWithAi?: boolean;
 }
 
-function buildDeterministicDecisionsAndDrills(
-  snapshot: Pick<CommitSnapshot, 'classes' | 'findings' | 'refactorSlices'>
-): { decisions: DesignDecision[]; drills: DrillQuestion[] } {
+function buildDeterministicDecisions(
+  snapshot: Pick<CommitSnapshot, 'classes' | 'refactorSlices'>
+): DesignDecision[] {
   const decisions: DesignDecision[] = [];
   const patternsUsed = [...new Set(snapshot.classes.map((c) => c.patternTag).filter(Boolean))];
   if (patternsUsed.length > 0) {
@@ -52,15 +51,7 @@ function buildDeterministicDecisionsAndDrills(
     });
   }
 
-  const drills: DrillQuestion[] = snapshot.findings.slice(0, 3).map((f, i) => ({
-    id: `drill-${i + 1}`,
-    topicTag: f.ruleId,
-    question: `In ${f.filePath}:${f.lineNumber}, why does "${f.message}" degrade reliability or scale, and how does "${f.fixHint}" solve it?`,
-    expectedKeyPoints: [f.ruleId, f.fixHint],
-    optional: true
-  }));
-
-  return { decisions, drills };
+  return decisions;
 }
 
 export async function analyzeRepository(repoRoot: string, opts: AnalyzeOptions = {}): Promise<CommitSnapshot> {
@@ -131,9 +122,8 @@ export async function analyzeRepository(repoRoot: string, opts: AnalyzeOptions =
       findings.filter((f) => f.severity === 'WARN').length * 4
   );
 
-  const { decisions, drills } = buildDeterministicDecisionsAndDrills({
+  const decisions = buildDeterministicDecisions({
     classes: oop.classes,
-    findings,
     refactorSlices
   });
 
@@ -163,7 +153,7 @@ export async function analyzeRepository(repoRoot: string, opts: AnalyzeOptions =
     findings,
     refactorSlices,
     decisions,
-    drills
+    drills: []
   };
 
   return CommitSnapshotSchema.parse({

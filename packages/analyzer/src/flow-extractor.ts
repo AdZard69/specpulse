@@ -17,6 +17,69 @@ function inferGuardName(argText: string): string | undefined {
   return undefined;
 }
 
+function buildRouteSequence(
+  relPath: string,
+  line: number,
+  routeLabel: string,
+  middlewares: string[],
+  handlerText: string,
+  guard: string | undefined,
+  touchesData: boolean
+): SequenceFlow {
+  const participants: SequenceFlow['participants'] = [
+    { id: 'client', label: 'Client', kind: 'client', iconSlug: 'react' },
+    { id: 'route', label: routeLabel, kind: 'route', iconSlug: 'express' }
+  ];
+  const hops: SequenceFlow['hops'] = [
+    { step: 1, fromId: 'client', toId: 'route', label: routeLabel, isAsync: false, filePath: relPath, line }
+  ];
+
+  let prevId = 'route';
+  let seqStep = 2;
+
+  if (guard) {
+    participants.push({ id: 'mw', label: guard, kind: 'middleware' });
+    hops.push({
+      step: seqStep++,
+      fromId: prevId,
+      toId: 'mw',
+      label: middlewares.join(', '),
+      isAsync: false,
+      guard,
+      filePath: relPath,
+      line
+    });
+    prevId = 'mw';
+  }
+
+  const targetController = handlerText.split('.')[0].replace(/[^a-zA-Z0-9_]/g, '') || 'Handler';
+  participants.push({ id: 'ctrl', label: targetController, kind: 'controller', iconSlug: 'nodedotjs' });
+  hops.push({
+    step: seqStep++,
+    fromId: prevId,
+    toId: 'ctrl',
+    label: handlerText.slice(0, 64),
+    isAsync: true,
+    filePath: relPath,
+    line
+  });
+
+  if (touchesData) {
+    participants.push({ id: 'db', label: 'Prisma / PostgreSQL', kind: 'db', iconSlug: 'postgresql' });
+    hops.push({
+      step: seqStep++,
+      fromId: 'ctrl',
+      toId: 'db',
+      label: 'Query / Mutation',
+      isAsync: true,
+      filePath: relPath,
+      line
+    });
+  }
+
+  return { id: `seq:${relPath}:${line}`, entrypoint: routeLabel, participants, hops };
+}
+
 export function extractExpressAndSocketFlows(
   repoRoot: string,
   sourceFiles: SourceFile[],
@@ -27,15 +90,26 @@ export function extractExpressAndSocketFlows(
   const sequences: SequenceFlow[] = [];
   const nodeByPath = new Map(moduleNodes.filter((n) => n.filePath).map((n) => [n.filePath!, n]));
 
+  // Prioritize module routes and socket files before root aggregator routes
+  const orderedFiles = [...sourceFiles].sort((a, b) => {
+    const aMod = /modules\//.test(a.getFilePath()) ? 0 : 1;
+    const bMod = /modules\//.test(b.getFilePath()) ? 0 : 1;
+    return aMod - bMod;
+  });
+
   let stepCounter = 1;
 
-  for (const sf of sourceFiles) {
+  for (const sf of orderedFiles) {
     const relPath = path.relative(repoRoot, sf.getFilePath()).replace(/\\/g, '/');
     const sourceNode = nodeByPath.get(relPath);
     const isRouteFile = /route/i.test(relPath) || relPath.endsWith('routes.js') || relPath.endsWith('routes.ts');
     const isSocketFile = /socket/i.test(relPath);
 
     if (!isRouteFile && !isSocketFile) continue;
+
+    let perFileSeq = 0;
+    const sfText = sf.getText();
+    const touchesData = /prisma|Service|Repository|Store/i.test(sfText);
 
     for (const call of sf.getDescendantsOfKind(SyntaxKind.CallExpression)) {
       const exprText = call.getExpression().getText();
@@ -47,80 +121,27 @@ export function extractExpressAndSocketFlows(
         const routePath = args[0].getText().replace(/['"`]/g, '');
         if (!routePath.startsWith('/')) continue;
 
-        const middlewares = args
-          .slice(1, -1)
-          .map((a) => a.getText().trim())
-          .filter(Boolean);
+        const middlewares = args.slice(1, -1).map((a) => a.getText().trim()).filter(Boolean);
         const handlerText = args[args.length - 1].getText();
         const guard = middlewares.map(inferGuardName).find(Boolean);
-        const routeLabel = `${method.toUpperCase()} ${routePath}`;
+        const modPrefix = relPath.match(/modules\/([^/]+)/)?.[1];
+        const routeLabel = modPrefix
+          ? `${method.toUpperCase()} /${modPrefix}${routePath === '/' ? '' : routePath}`
+          : `${method.toUpperCase()} ${routePath}`;
 
-        if (sequences.length < 10) {
-          const participants: SequenceFlow['participants'] = [
-            { id: 'client', label: 'Client', kind: 'client', iconSlug: 'react' },
-            { id: 'route', label: routeLabel, kind: 'route', iconSlug: 'express' }
-          ];
-          const hops: SequenceFlow['hops'] = [
-            {
-              step: 1,
-              fromId: 'client',
-              toId: 'route',
-              label: routeLabel,
-              isAsync: false,
-              filePath: relPath,
-              line: call.getStartLineNumber()
-            }
-          ];
-
-          let prevId = 'route';
-          let seqStep = 2;
-
-          if (guard) {
-            participants.push({ id: 'mw', label: guard, kind: 'middleware' });
-            hops.push({
-              step: seqStep++,
-              fromId: prevId,
-              toId: 'mw',
-              label: middlewares.join(', '),
-              isAsync: false,
+        if (sequences.length < 24 && perFileSeq < 2) {
+          sequences.push(
+            buildRouteSequence(
+              relPath,
+              call.getStartLineNumber(),
+              routeLabel,
+              middlewares,
+              handlerText,
               guard,
-              filePath: relPath,
-              line: call.getStartLineNumber()
-            });
-            prevId = 'mw';
-          }
-
-          const targetController = handlerText.split('.')[0].replace(/[^a-zA-Z0-9_]/g, '') || 'Handler';
-          participants.push({ id: 'ctrl', label: targetController, kind: 'controller', iconSlug: 'nodedotjs' });
-          hops.push({
-            step: seqStep++,
-            fromId: prevId,
-            toId: 'ctrl',
-            label: handlerText.slice(0, 48),
-            isAsync: true,
-            filePath: relPath,
-            line: call.getStartLineNumber()
-          });
-
-          if (/prisma|Service|Repository/i.test(sf.getText())) {
-            participants.push({ id: 'db', label: 'Prisma / PostgreSQL', kind: 'db', iconSlug: 'postgresql' });
-            hops.push({
-              step: seqStep++,
-              fromId: 'ctrl',
-              toId: 'db',
-              label: 'Query / Mutation',
-              isAsync: true,
-              filePath: relPath,
-              line: call.getStartLineNumber()
-            });
-          }
-
-          sequences.push({
-            id: `seq:${relPath}:${call.getStartLineNumber()}`,
-            entrypoint: routeLabel,
-            participants,
-            hops
-          });
+              touchesData
+            )
+          );
+          perFileSeq++;
         }
 
         if (sourceNode && guard) {
@@ -141,13 +162,14 @@ export function extractExpressAndSocketFlows(
 
       if (isSocketFile && method === 'on' && args.length >= 2) {
         const eventName = args[0].getText().replace(/['"`]/g, '');
-        if (sourceNode && sequences.length < 10) {
+        if (sourceNode && sequences.length < 24 && perFileSeq < 2 && !/^(connection|disconnect|error)$/.test(eventName)) {
           sequences.push({
             id: `seq:ws:${relPath}:${call.getStartLineNumber()}`,
             entrypoint: `WS ${eventName}`,
             participants: [
               { id: 'client', label: 'WS Client', kind: 'client', iconSlug: 'socketdotio' },
-              { id: 'socket', label: sourceNode.label, kind: 'controller', iconSlug: 'socketdotio' }
+              { id: 'socket', label: sourceNode.label, kind: 'controller', iconSlug: 'socketdotio' },
+              ...(touchesData ? [{ id: 'db', label: 'Store / PostgreSQL', kind: 'db' as const, iconSlug: 'postgresql' }] : [])
             ],
             hops: [
               {
@@ -158,9 +180,21 @@ export function extractExpressAndSocketFlows(
                 isAsync: true,
                 filePath: relPath,
                 line: call.getStartLineNumber()
-              }
+              },
+              ...(touchesData
+                ? [{
+                    step: 2,
+                    fromId: 'socket',
+                    toId: 'db',
+                    label: 'Persist & Broadcast Room',
+                    isAsync: true,
+                    filePath: relPath,
+                    line: call.getStartLineNumber()
+                  }]
+                : [])
             ]
           });
+          perFileSeq++;
         }
       }
     }
