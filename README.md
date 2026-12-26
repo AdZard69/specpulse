@@ -169,7 +169,8 @@ npm link -w @specpulse/cli -w @specpulse/mcp
 cd /path/to/your-backend
 
 specpulse init .                # Configure orphan snapshot hooks + AGENTS rules
-specpulse analyze .             # Parse codebase & save snapshot (0 LLM tokens)
+specpulse analyze .             # Parse HEAD & save snapshot (0 LLM tokens)
+specpulse analyze . --history 5 # Backfill last 5 commits for the Time-Slider
 specpulse plan .                # Print ranked untangling slices in terminal
 specpulse check .               # Fail CI/commit on SP-01..SP-06 FAIL violations
 specpulse ui . --port 4318      # Open SpecPulse Studio at http://localhost:4318
