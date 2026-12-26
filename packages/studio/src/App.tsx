@@ -8,13 +8,11 @@ import { LegendOverlay } from './components/LegendOverlay.js';
 import { Sidebar, type PanelMode } from './components/Sidebar.js';
 import { ThemeStudioModal } from './components/ThemeStudioModal.js';
 import {
-  getThemeById,
-  getThemeCssVars,
-  isLightTheme,
-  loadStudioPrefs,
-  saveStudioPrefs,
-  type StudioPrefs
+  getThemeById, getThemeCssVars, isLightTheme, loadStudioPrefs, saveStudioPrefs, type StudioPrefs
 } from './themes/themeRegistry.js';
+import {
+  fetchGitHistory, sortSnapshotsChronological, triggerHistoryAnalyze, type GitHistoryResponse
+} from './utils/gitHistoryApi.js';
 import { DEMO_SNAPSHOTS } from './data/demoSnapshots.js';
 
 type ViewTab = 'hld' | 'coupling' | 'uml' | 'sequence' | 'erd' | 'mermaid' | 'templates';
@@ -40,6 +38,8 @@ export const App: React.FC = () => {
   const [sidePanel, setSidePanel] = useState<PanelMode>('normal');
   const [selectedNode, setSelectedNode] = useState<ArchNode | null>(null);
   const [selectedClass, setSelectedClass] = useState<ClassEntity | null>(null);
+  const [gitHistory, setGitHistory] = useState<GitHistoryResponse | null>(null);
+  const [analyzingHistory, setAnalyzingHistory] = useState(false);
 
   const activeTheme = useMemo(() => getThemeById(prefs.themeId), [prefs.themeId]);
   const themeVars = useMemo(() => getThemeCssVars(activeTheme, prefs), [activeTheme, prefs]);
@@ -92,13 +92,15 @@ export const App: React.FC = () => {
     let active = true;
     const loadSnapshots = async () => {
       try {
-        const res = await fetch('/api/snapshots');
-        if (!res.ok) return;
-        const data = (await res.json()) as { snapshots?: CommitSnapshot[] };
+        const [snapRes, commitsData] = await Promise.all([fetch('/api/snapshots'), fetchGitHistory()]);
+        if (active && commitsData) setGitHistory(commitsData);
+        if (!snapRes.ok) return;
+        const data = (await snapRes.json()) as { snapshots?: CommitSnapshot[] };
         if (active && Array.isArray(data.snapshots) && data.snapshots.length > 0) {
-          setSnapshots(data.snapshots);
-          setSelectedIdx(0);
-          setCompareIdx(data.snapshots.length > 1 ? 1 : null);
+          const ordered = sortSnapshotsChronological(data.snapshots);
+          setSnapshots(ordered);
+          setSelectedIdx(ordered.length - 1);
+          setCompareIdx(ordered.length > 1 ? ordered.length - 2 : null);
         }
       } catch {
         // Standalone mode keeps built-in demo snapshots
@@ -193,28 +195,9 @@ export const App: React.FC = () => {
         <main className="main-pane">
           {/* Separated Theme Studio Trigger (decoupled from top navbar) */}
           {sidePanel !== 'maximized' ? (
-            <div
-              style={{
-                position: 'absolute',
-                top: 12,
-                right: 14,
-                zIndex: 35,
-                display: 'flex',
-                gap: 6,
-                alignItems: 'center'
-              }}
-            >
+            <div style={{ position: 'absolute', top: 12, right: 14, zIndex: 35, display: 'flex', gap: 6, alignItems: 'center' }}>
               <button className="btn" onClick={() => setThemeModalOpen(true)} title="Open Theme & Developer UX Studio">
-                <span
-                  style={{
-                    display: 'inline-block',
-                    width: 8,
-                    height: 8,
-                    borderRadius: 99,
-                    background: activeTheme.tokens.accent,
-                    marginRight: 6
-                  }}
-                />
+                <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 99, background: activeTheme.tokens.accent, marginRight: 6 }} />
                 Theme: {activeTheme.name}
               </button>
               {sidePanel === 'minimized' ? (
@@ -234,10 +217,7 @@ export const App: React.FC = () => {
                 gridStyle={prefs.gridStyle}
                 animateEdges={prefs.animateEdges}
                 theme={activeTheme}
-                onSelectNode={(node) => {
-                  setSelectedNode(node);
-                  setSelectedClass(null);
-                }}
+                onSelectNode={(node) => { setSelectedNode(node); setSelectedClass(null); }}
               />
             )}
             {sidePanel !== 'maximized' && viewTab === 'uml' && (
@@ -246,10 +226,7 @@ export const App: React.FC = () => {
                 diff={diff}
                 gridStyle={prefs.gridStyle}
                 theme={activeTheme}
-                onSelectClass={(cls) => {
-                  setSelectedClass(cls);
-                  setSelectedNode(null);
-                }}
+                onSelectClass={(cls) => { setSelectedClass(cls); setSelectedNode(null); }}
               />
             )}
             {sidePanel !== 'maximized' && (viewTab === 'sequence' || viewTab === 'erd') && (
@@ -269,9 +246,24 @@ export const App: React.FC = () => {
           onSelectIdx={setSelectedIdx}
           onCompareIdx={setCompareIdx}
           snapshot={currentSnapshot}
+          compareSnapshot={compareSnapshot}
           diff={diff}
           selectedNode={selectedNode}
           selectedClass={selectedClass}
+          gitHistory={gitHistory}
+          analyzingHistory={analyzingHistory}
+          onAnalyzeHistory={async (payload) => {
+            setAnalyzingHistory(true);
+            const updated = await triggerHistoryAnalyze(payload);
+            const freshCommits = await fetchGitHistory();
+            if (freshCommits) setGitHistory(freshCommits);
+            if (updated && updated.length > 0) {
+              setSnapshots(updated);
+              setSelectedIdx(updated.length - 1);
+              setCompareIdx(updated.length > 1 ? updated.length - 2 : null);
+            }
+            setAnalyzingHistory(false);
+          }}
           panelMode={sidePanel}
           onChangeMode={setSidePanel}
         />

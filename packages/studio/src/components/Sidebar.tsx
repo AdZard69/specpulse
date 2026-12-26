@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import type { ArchNode, ClassEntity, CommitSnapshot, SnapshotDiff } from '@specpulse/schema';
-import { buildMarkdownReport, downloadSnapshotJson } from '../utils/exportReport.js';
+import { CommitSliderCard } from './CommitSliderCard.js';
+import type { GitHistoryResponse } from '../utils/gitHistoryApi.js';
 
 export type PanelMode = 'minimized' | 'normal' | 'maximized';
 
@@ -11,23 +12,18 @@ export const Sidebar: React.FC<{
   onSelectIdx: (idx: number) => void;
   onCompareIdx: (idx: number | null) => void;
   snapshot: CommitSnapshot;
+  compareSnapshot: CommitSnapshot | null;
   diff: SnapshotDiff | null;
   selectedNode: ArchNode | null;
   selectedClass: ClassEntity | null;
+  gitHistory: GitHistoryResponse | null;
+  analyzingHistory: boolean;
+  onAnalyzeHistory: (payload: { count?: number; shas?: string[] }) => Promise<void>;
   panelMode: PanelMode;
   onChangeMode: (mode: PanelMode) => void;
 }> = ({
-  snapshots,
-  selectedIdx,
-  compareIdx,
-  onSelectIdx,
-  onCompareIdx,
-  snapshot,
-  diff,
-  selectedNode,
-  selectedClass,
-  panelMode,
-  onChangeMode
+  snapshots, selectedIdx, compareIdx, onSelectIdx, onCompareIdx, snapshot, compareSnapshot,
+  diff, selectedNode, selectedClass, gitHistory, analyzingHistory, onAnalyzeHistory, panelMode, onChangeMode
 }) => {
   const [tab, setTab] = useState<'resolve' | 'findings' | 'decisions'>('resolve');
   const [sevFilter, setSevFilter] = useState<'ALL' | 'FAIL' | 'WARN'>('ALL');
@@ -84,64 +80,19 @@ export const Sidebar: React.FC<{
         </div>
       </div>
 
-      <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 6 }}>
-          <span style={{ fontWeight: 700, fontSize: 12.5 }}>Git Commit Time-Slider</span>
-          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-            <button className="btn" style={{ padding: '2px 6px', fontSize: 10 }} onClick={() => copyText('md-report', buildMarkdownReport(snapshot))} title="Copy Markdown architecture audit for PRs or issues">
-              {copiedKey === 'md-report' ? 'Copied' : 'Copy MD'}
-            </button>
-            <button className="btn" style={{ padding: '2px 6px', fontSize: 10 }} onClick={() => downloadSnapshotJson(snapshot)} title="Download CommitSnapshot JSON">
-              JSON
-            </button>
-            {snapshot.githubUrl ? (
-              <a href={snapshot.githubUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)', fontSize: 11, marginLeft: 4 }}>
-                Commit
-              </a>
-            ) : null}
-          </div>
-        </div>
-        <input
-          type="range"
-          min={0}
-          max={Math.max(0, snapshots.length - 1)}
-          value={selectedIdx}
-          onChange={(e) => onSelectIdx(Number(e.target.value))}
-          style={{ width: '100%' }}
-        />
-        <div style={{ fontSize: 11.5, marginTop: 4, fontWeight: 600 }}>
-          [{snapshot.commitSha.slice(0, 7)}] {snapshot.summary.intent}
-        </div>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
-          <span className="pill">{snapshot.summary.moduleCount} files</span>
-          <span className="pill">{snapshot.summary.totalLoc} LOC</span>
-          <span className={`pill ${snapshot.summary.complexityScore > 40 ? 'pill-warn' : 'pill-pass'}`}>
-            Score {snapshot.summary.complexityScore}
-          </span>
-          {diff ? (
-            <span className={`pill ${diff.complexityDelta <= 0 ? 'pill-pass' : 'pill-fail'}`}>
-              Delta {diff.complexityDelta > 0 ? `+${diff.complexityDelta}` : diff.complexityDelta}
-            </span>
-          ) : null}
-        </div>
-        {snapshots.length > 1 ? (
-          <div style={{ marginTop: 8, fontSize: 11, color: 'var(--muted)' }}>
-            Compare vs:{' '}
-            <select
-              value={compareIdx ?? ''}
-              onChange={(e) => onCompareIdx(e.target.value === '' ? null : Number(e.target.value))}
-              style={{ background: 'var(--panel)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 6 }}
-            >
-              <option value="">None</option>
-              {snapshots.map((s, idx) => (
-                <option key={s.commitSha} value={idx} disabled={idx === selectedIdx}>
-                  {s.commitSha.slice(0, 7)} — {s.summary.intent.slice(0, 24)}
-                </option>
-              ))}
-            </select>
-          </div>
-        ) : null}
-      </div>
+      <CommitSliderCard
+        snapshots={snapshots}
+        selectedIdx={selectedIdx}
+        compareIdx={compareIdx}
+        onSelectIdx={onSelectIdx}
+        onCompareIdx={onCompareIdx}
+        snapshot={snapshot}
+        compareSnapshot={compareSnapshot}
+        diff={diff}
+        gitHistory={gitHistory}
+        analyzingHistory={analyzingHistory}
+        onAnalyzeHistory={onAnalyzeHistory}
+      />
 
       {selectedClass || selectedNode ? (
         <div className="card">
