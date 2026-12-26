@@ -7,7 +7,7 @@
 ## 1. Core Engineering Principles (Built Into SpecPulse)
 
 1. **Works on Messy Legacy Code AND Greenfield Projects:** Real backends often mix plain `.js`/`.mjs` ESM, `.ts`/`.tsx`, fat Express controllers, multi-thousand-line services, Socket.IO rooms, and large Prisma schemas without `tsconfig.json`. Stage 1 parses **both JS ESM and TS** (`ts-morph` with `allowJs: true`) plus Prisma schemas out of the box.
-2. **Diagnose → Visualize → Resolve Step-by-Step:** SpecPulse does not stop at passive diagrams. Every scan computes module coupling hotspots, flags concrete `SP-01..SP-06` violations with `file:line` precision, and turns tangled modules into ordered, single-slice refactor steps so complexity shrinks commit by commit.
+2. **Diagnose → Visualize → Resolve Step-by-Step:** SpecPulse turns raw backend codebases into clear architecture diagrams, computes module coupling hotspots, flags concrete `SP-01..SP-06` violations with `file:line` precision, and orders single-slice refactor steps so complexity shrinks commit by commit.
 3. **ONE Unified Web Studio:** No separate Excalidraw files or static HTML dumps. One local React app renders Tier 1 (React Flow + ELK + bundled SVG tech logos), Tier 2 (Embedded Themed Mermaid + SVG icon injector), and Tier 3 (shared-theme SVG templates).
 4. **Zero Repo Pollution:** Commit snapshots and refactor telemetry live in an orphan Git ref (`refs/arch/snapshots`) + local `.git/specpulse/index.db`, keeping `main` and feature PR diffs clean.
 5. **Anti-Bloat Inside SpecPulse Itself:** Every SpecPulse package follows `SP-01..SP-06` (`<= 300` LOC/file, `<= 50` LOC/function, zero speculative wrappers).
@@ -56,7 +56,6 @@ All packages communicate through one validated `CommitSnapshot` JSON contract:
    - `findings: FitnessFinding[]` (`ruleId`: `SP-01..SP-06`, `severity`, `nodeId`, `filePath`, `lineNumber`, `message`, `fixHint`)
    - `refactorSlices: RefactorSlice[]` (`id`, `priority`, `targetNodeId`, `title`, `problem`, `steps`, `targetFiles`, `expectedPattern`, `estimatedBlastRadius`)
    - `decisions: DesignDecision[]` (`id`, `problem`, `solution`, `patternName`, `tradeoff`, `failureAt10x`)
-   - `drills: DrillQuestion[]` (`id`, `topicTag`, `question`, `expectedKeyPoints`, `optional`)
    - `lenses: DiagramLens[]` (`id`, `kind`, `tier` (`1` | `2` | `3`), `title`, `spec`)
 5. **Snapshot Diff Helper (`diffSnapshots(prev, next)`):**
    - Computes added/modified/removed nodes, edges, classes, and resolved vs. newly introduced `SP-01..SP-06` findings—so you literally watch architectural bloat shrink across commits.
@@ -101,7 +100,7 @@ All packages communicate through one validated `CommitSnapshot` JSON contract:
 3. **Deterministic Slice Planner (`buildRefactorSlices`):**
    - Aggregates `SP-01..SP-06` + coupling metrics per module, ranks hotspots by `(severityWeight * fanIn + locExcess)`, and emits small, safe, single-responsibility steps (e.g., *Slice 1: batch N+1 query → Slice 2: extract route DB calls to repository → Slice 3: split 1,000-LOC God-service along read/write boundaries*).
 4. **Stage 2 Diff-Scoped AI Enricher (Optional, Offline-Safe):**
-   - Sends *only* `git diff` + changed subgraph JSON to a configured LLM (API or local Ollama) to enrich `DesignDecision` (`Problem -> Solution`, `failureAt10x`) and `DrillQuestion[]`; falls back cleanly when offline.
+   - Sends *only* `git diff` + changed subgraph JSON to a configured LLM (API or local Ollama) to enrich `DesignDecision` (`Problem -> Solution`, `failureAt10x`); falls back cleanly when offline.
 5. **Orphan Git Ref + SQLite Store (`packages/store`) & CLI (`packages/cli`):**
    - Persist snapshots to `refs/arch/snapshots` + `.git/specpulse/index.db`.
    - CLI commands: `specpulse init`, `specpulse analyze`, `specpulse check`, `specpulse plan` (prints ranked untangling slices in terminal), `specpulse watch` (debounced working-tree preview with last-valid-AST fallback), `specpulse ui`, and `specpulse sync`.
@@ -110,7 +109,7 @@ All packages communicate through one validated `CommitSnapshot` JSON contract:
 ---
 
 ### Phase 3 — `specpulse-mcp` Guardrail & Step-by-Step AI Coding Loop (`packages/mcp`, `presets/agents/`)
-**Goal:** Turn SpecPulse into an active co-pilot constraint so AI coding agents help untangle backends one clean slice at a time instead of adding new bloat.
+**Goal:** Enforce architectural boundaries and bloat budgets automatically so AI coding agents help untangle backends one clean slice at a time.
 
 1. **`specpulse-mcp` Server Tools:**
    - `read_architecture_context(repoRoot)` — Returns current HLD/LLD graph, active hotspots, and module boundaries.

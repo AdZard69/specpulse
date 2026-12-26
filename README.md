@@ -1,6 +1,6 @@
 # SpecPulse — Unified System Design & Anti-Bloat Control Plane
 
-> **Purpose:** Blueprint for **SpecPulse**—a lean, local-first, Git & GitHub commit-tracked System Design Studio and AI Coding Guardrail built to solve passive *"watch AI write bloated spaghetti"* coding and actively train you into a strong HLD/LLD software engineer.
+> **Purpose:** Blueprint for **SpecPulse**—a lean, local-first, Git & GitHub commit-tracked System Design Control Plane built to solve AI-generated spaghetti code, unbounded module bloat, and architectural drift.
 
 For the full suite of 10 HLD & LLD Mermaid diagrams, see [specpulse-system-design-mermaid.md](file:///home/adzard/system-design-approach-for-vibing/specpulse-system-design-mermaid.md).
 For the concrete monorepo build specification and phased rollout plan, see [IMPLEMENTATION_PLAN.md](file:///home/adzard/system-design-approach-for-vibing/IMPLEMENTATION_PLAN.md).
@@ -54,7 +54,7 @@ flowchart TB
     subgraph Engine["SpecPulse Engine (CLI + Watcher + Hook + MCP)"]
         Gate["Pre-Code 60s Contract & Bloat Budget"]
         Stage1["Stage 1: Deterministic Extractor (code-grounded)"]
-        Stage2["Stage 2: Diff-Scoped AI Learning Enricher"]
+        Stage2["Stage 2: Diff-Scoped AI Enricher"]
         Fitness["6 Architecture & Anti-Bloat Rules (SP-01..SP-06)"]
         Store["Commit Store (Orphan Git Ref + SQLite + GitHub Sync)"]
     end
@@ -63,7 +63,7 @@ flowchart TB
         Custom["Custom Interactive Canvas (React Flow + ELK + SVG Logos)"]
         Mermaid["Embedded Themed Mermaid + SVG Post-Processor"]
         Templates["Lightweight React/SVG Templates (Swimlanes, Fishbone, Wardley)"]
-        Slider["Git & GitHub Commit Time-Slider + Socratic Drills"]
+        Slider["Git & GitHub Commit Time-Slider + Slice Planner"]
     end
 
     AST --> Stage1
@@ -84,7 +84,7 @@ flowchart TB
 
 ---
 
-## 5. Anti-Bloat AI Workflow & Learning Loop
+## 5. Anti-Bloat AI Workflow & Verification Loop
 
 1. **Pre-Code 60-Second Contract (`specpulse-mcp` / Agent Rule):**
    Before editing files, the AI agent reads the current architecture snapshot and proposes:
@@ -96,9 +96,9 @@ flowchart TB
 3. **Post-Commit Verification & Story (`git commit`):**
    - Stage 1 parses only changed files + schemas deterministically.
    - The 6 Fitness Rules check the diff for anti-patterns and bloat.
-   - Stage 2 sends only `git diff` + the changed subgraph to an LLM (configurable API or local Ollama fallback; runs offline without Stage 2 if no key is set) to produce a **Problem → Solution card**, tradeoff summary, and **2–3 commit-scoped Socratic drill questions**.
-4. **Active Mastery Over Passive Reading:**
-   Every node/class in the Studio exposes: *Pattern used*, *Why over alternatives*, *What breaks at 10x traffic*, and *Click to open `file:line`*.
+   - Stage 2 sends only `git diff` + the changed subgraph to an LLM (configurable API or local Ollama fallback; runs offline without Stage 2 if no key is set) to produce a **Problem → Solution card** and tradeoff summary.
+4. **Code-Grounded Architecture Inspection:**
+   Every node and class in the Studio exposes: *Pattern used*, *Coupling & LOC hotspots*, *Failure risks at 10x traffic*, and *Click-to-copy `file:line` links*.
 
 ---
 
@@ -122,7 +122,6 @@ export interface CommitSnapshot {
   classes: ClassEntity[];     // UML classes/interfaces/enums, patternTag, fields, methods
   decisions: DesignDecision[];// Problem -> Solution tradeoff card for this commit
   findings: FitnessFinding[]; // SP-01..SP-06 PASS / WARN / FAIL with file:line
-  drills: DrillQuestion[];    // 2-3 commit-scoped HLD/LLD questions
   lenses: MermaidLens[];      // Embedded Mermaid / template lens specs keyed to this commit
 }
 ```
@@ -175,7 +174,7 @@ Rather than building 34 layout engines or compromising core HLD/LLD beauty, the 
 - **Phase 2 — Ground Truth in Code (Zero Hallucination):**
   - Implement Stage 1 deterministic extractor (`ts-morph` with `allowJs: true` supporting **both JS ESM and TypeScript**, plus Prisma DMMF/SQL & Express/Socket walkers).
   - Enforce all 6 fitness rules (`SP-01..SP-06`) via CLI/Git hooks + add debounced live working-tree preview + `refs/arch/snapshots` & SQLite storage.
-  - Add Stage 2 diff-scoped LLM learning enricher (optional API / local model + offline fallback).
+  - Add Stage 2 diff-scoped LLM enricher (optional API / local model + offline fallback).
 - **Phase 3 — Active Guardrails & Multi-Machine GitHub Sync:**
   - Expose `specpulse-mcp` (`read_architecture_context`, `propose_contract`, `verify_architecture_diff`) so AI coders cannot finish a task with red fitness violations.
   - Add automated GitHub Action PR checks + `refs/arch/snapshots` sync + full 34/34 Tier 3 template polish.

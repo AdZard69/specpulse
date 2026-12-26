@@ -19,7 +19,7 @@ flowchart TB
     subgraph Engine["SpecPulse Local Engine (CLI + Watcher + Hook + MCP)"]
         Gate["Pre-Code 60s Contract & Bloat Budget"]
         Stage1["Stage 1: Deterministic Extractor (100% code-grounded)"]
-        Stage2["Stage 2: Diff-Scoped AI Enricher (tradeoffs & drills)"]
+        Stage2["Stage 2: Diff-Scoped AI Enricher (tradeoffs)"]
         IR["Canonical CommitSnapshot IR"]
         Fitness["6 Fitness & Anti-Bloat Rules (SP-01..SP-06)"]
         Store["Snapshot Store (Orphan Git Ref + SQLite + GitHub Sync)"]
@@ -29,13 +29,13 @@ flowchart TB
         Canvas["Tier 1: ByteByteGo HLD + UML Class/Pattern Canvas (React Flow + ELK)"]
         Mmd["Tier 2: Embedded Themed Mermaid + SVG Icon Post-Processor"]
         Tpl["Tier 3: Lightweight React/SVG Templates (Swimlanes, Wardley, Fishbone)"]
-        Skins["Unified Skins: ByteByteGo Dark / Clean Light / Sketch Mode"]
+        Skins["Unified Skins: Theme Studio (19 Presets + UX Controls)"]
     end
 
-    subgraph Engineer["Engineer Mastery Loop"]
+    subgraph Engineer["Engineer Workflow Loop"]
         Slider["Git & GitHub Commit Time-Slider (Added / Modified / Removed)"]
         Cards["Problem -> Solution & Tradeoff Cards"]
-        Coach["Commit-Scoped HLD/LLD Socratic Drills"]
+        Planner["Ranked Refactor Slice Planner"]
     end
 
     AST --> Stage1
@@ -58,7 +58,7 @@ flowchart TB
 
     Store --> Slider
     Stage2 --> Cards
-    Fitness --> Coach
+    Fitness --> Planner
 ```
 
 ---
@@ -89,7 +89,7 @@ sequenceDiagram
     Hook->>Parse: Inspect changed files, schema, imports, LOC delta
     Parse-->>Hook: Grounded nodes, edges, UML classes
     Hook->>DiffAI: Send git diff + changed subgraph only
-    DiffAI-->>Hook: Problem->Solution card, pattern tags, 2-3 drill questions
+    DiffAI-->>Hook: Problem->Solution card, pattern tags, tradeoff notes
     Hook->>Lint: Evaluate SP-01..SP-06 (N+1, serial await, auth, cycles, bloat, drift)
     Lint-->>Hook: FitnessFinding[] (PASS / WARN / FAIL)
     Hook->>Store: Persist CommitSnapshot indexed by Commit SHA
@@ -153,7 +153,7 @@ classDiagram
         +List~ClassEntity~ classes
         +List~DesignDecision~ decisions
         +List~FitnessFinding~ findings
-        +List~DrillQuestion~ drills
+        +List~RefactorSlice~ refactorSlices
         +List~MermaidLens~ lenses
     }
 
@@ -242,7 +242,7 @@ erDiagram
     COMMIT_SNAPSHOT ||--o{ CLASS_ENTITY : models
     COMMIT_SNAPSHOT ||--o{ DESIGN_DECISION : explains
     COMMIT_SNAPSHOT ||--o{ FITNESS_FINDING : flags
-    COMMIT_SNAPSHOT ||--o{ DRILL_CHALLENGE : generates
+    COMMIT_SNAPSHOT ||--o{ REFACTOR_SLICE : orders
     ARCH_NODE ||--o{ ARCH_EDGE : source_or_target
     ARCH_NODE ||--o{ FITNESS_FINDING : violated_at
 
@@ -289,32 +289,32 @@ erDiagram
         int lineNumber
     }
 
-    DRILL_CHALLENGE {
+    REFACTOR_SLICE {
         string id PK
         string commitSha FK
-        string topicTag
-        string prompt
-        boolean solved
+        float priority
+        string expectedPattern
+        string blastRadius
     }
 ```
 
 ---
 
-## 6. LLD — Anti-Bloat Design-First & Learning Lifecycle
+## 6. LLD — Anti-Bloat Design-First Lifecycle
 
 ```mermaid
 stateDiagram-v2
-    [*] --> ContractProposed: AI proposes 60s HLD/LLD + bloat budget
-    ContractProposed --> CodingWithLivePreview: Engineer approves boundaries & patterns
+    [*] --> ContractProposed: Propose 60s HLD/LLD + bloat budget
+    ContractProposed --> CodingWithLivePreview: Approve boundaries & patterns
     CodingWithLivePreview --> CommitExtracted: git commit runs Stage 1 AST + Schema parse
 
     CommitExtracted --> FitnessCheck: Evaluate SP-01..SP-06 & contract diff
     FitnessCheck --> BlockedRed: Violation (N+1, fail-open, cycle, bloat, drift)
-    BlockedRed --> CodingWithLivePreview: AI refactors flagged node or file
+    BlockedRed --> CodingWithLivePreview: Refactor flagged node or file
 
     FitnessCheck --> VerifiedGreen: All invariants & bloat budget clean
-    VerifiedGreen --> StoryAndDrills: Render Problem->Solution card + 2-3 drills
-    StoryAndDrills --> [*]: Synced to refs/arch/snapshots & GitHub
+    VerifiedGreen --> SnapshotSynced: Render Problem->Solution card & commit diff
+    SnapshotSynced --> [*]: Synced to refs/arch/snapshots & GitHub
 ```
 
 ---
@@ -361,7 +361,7 @@ sequenceDiagram
         MCP-->>AI: Reject with ruleId, file:line, and required invariant
         AI->>Repo: Refactor before reporting completion
     else Clean diff within bloat budget
-        MCP-->>AI: Pass + generate commit Problem->Solution card & drills
+        MCP-->>AI: Pass + update commit Problem->Solution card & diff
     end
 ```
 
