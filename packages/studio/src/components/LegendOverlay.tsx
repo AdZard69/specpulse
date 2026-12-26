@@ -156,7 +156,7 @@ function getLegendEntries(viewTab: LegendViewTab): LegendEntry[] {
 }
 
 export const LegendOverlay: React.FC<{ viewTab: LegendViewTab }> = ({ viewTab }) => {
-  const [mode, setMode] = useState<PanelMode>('normal');
+  const [mode, setMode] = useState<PanelMode>('minimized');
   const entries = getLegendEntries(viewTab);
 
   if (mode === 'minimized') {

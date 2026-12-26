@@ -1,18 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Background,
-  BackgroundVariant,
-  Controls,
-  Handle,
-  MarkerType,
-  MiniMap,
-  Position,
-  ReactFlow,
-  useEdgesState,
-  useNodesState,
-  type Edge,
-  type Node,
-  type NodeProps
+  Background, BackgroundVariant, Controls, Handle, MarkerType, MiniMap, Position,
+  ReactFlow, useEdgesState, useNodesState, type Edge, type Node, type NodeProps, type ReactFlowInstance
 } from '@xyflow/react';
 import type { ArchNode, CommitSnapshot, DiffStatus, SnapshotDiff } from '@specpulse/schema';
 import { TechIcon } from '../icons/TechIcon.js';
@@ -104,6 +93,7 @@ export const HldCanvas: React.FC<{
   const [showMiniMap, setShowMiniMap] = useState(true);
   const [flowNodes, setFlowNodes, onNodesChange] = useNodesState<Node>([]);
   const [flowEdges, setFlowEdges, onEdgesChange] = useEdgesState<Edge>([]);
+  const rfRef = useRef<ReactFlowInstance | null>(null);
 
   const subsystemGraph = useMemo(() => aggregateForCleanHld(snapshot.nodes, snapshot.edges), [snapshot]);
 
@@ -189,6 +179,7 @@ export const HldCanvas: React.FC<{
           };
         })
       );
+      requestAnimationFrame(() => rfRef.current?.fitView({ padding: 0.14, duration: 150 }));
     });
 
     return () => {
@@ -200,22 +191,14 @@ export const HldCanvas: React.FC<{
     gridStyle === 'lines' ? BackgroundVariant.Lines : gridStyle === 'cross' ? BackgroundVariant.Cross : BackgroundVariant.Dots;
 
   return (
-    <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-      <div style={{ position: 'absolute', top: 12, left: 12, right: 260, zIndex: 10, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+    <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+      <div className="sub-toolbar" style={{ padding: '10px 260px 10px 14px', borderBottom: '1px solid var(--border)', background: 'var(--panel)', alignItems: 'center' }}>
         <input
           type="text"
           placeholder="Focus node/module..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          style={{
-            width: 170,
-            background: 'var(--panel)',
-            color: 'var(--text)',
-            border: '1px solid var(--border)',
-            borderRadius: 8,
-            padding: '5px 9px',
-            fontSize: 12
-          }}
+          style={{ width: 165, background: 'var(--panel-2)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, padding: '5px 9px', fontSize: 12 }}
         />
         {mode === 'hld' && snapshot.nodes.length > 24 ? (
           <>
@@ -234,37 +217,40 @@ export const HldCanvas: React.FC<{
           {showMiniMap ? 'Hide Map' : 'Show Map'}
         </button>
       </div>
-      <ReactFlow
-        nodes={flowNodes}
-        edges={flowEdges}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        nodeTypes={nodeTypes}
-        colorMode={isLightTheme(theme) ? 'light' : 'dark'}
-        style={{ background: theme.tokens.bg }}
-        fitView
-      >
-        {gridStyle !== 'none' ? <Background variant={bgVariant} color="var(--bg-grid)" gap={20} /> : null}
-        <Controls />
-        {showMiniMap ? (
-          <MiniMap
-            pannable
-            zoomable
-            bgColor="var(--panel-2)"
-            maskColor={`${theme.tokens.accent}22`}
-            maskStrokeColor={theme.tokens.accent}
-            maskStrokeWidth={2}
-            nodeStrokeColor={theme.tokens.text}
-            nodeStrokeWidth={2}
-            nodeColor={(n) => {
-              const d = n.data as HldNodeData | undefined;
-              if (d?.archNode.healthStatus === 'FAIL') return theme.tokens.red;
-              if (d?.archNode.healthStatus === 'WARN') return theme.tokens.amber;
-              return theme.tokens.accent;
-            }}
-          />
-        ) : null}
-      </ReactFlow>
+      <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
+        <ReactFlow
+          nodes={flowNodes}
+          edges={flowEdges}
+          onInit={(inst) => { rfRef.current = inst; }}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          nodeTypes={nodeTypes}
+          colorMode={isLightTheme(theme) ? 'light' : 'dark'}
+          style={{ background: theme.tokens.bg }}
+          fitView
+        >
+          {gridStyle !== 'none' ? <Background variant={bgVariant} color="var(--bg-grid)" gap={20} /> : null}
+          <Controls />
+          {showMiniMap ? (
+            <MiniMap
+              pannable
+              zoomable
+              bgColor="var(--panel-2)"
+              maskColor={`${theme.tokens.accent}22`}
+              maskStrokeColor={theme.tokens.accent}
+              maskStrokeWidth={2}
+              nodeStrokeColor={theme.tokens.text}
+              nodeStrokeWidth={2}
+              nodeColor={(n) => {
+                const d = n.data as HldNodeData | undefined;
+                if (d?.archNode.healthStatus === 'FAIL') return theme.tokens.red;
+                if (d?.archNode.healthStatus === 'WARN') return theme.tokens.amber;
+                return theme.tokens.accent;
+              }}
+            />
+          ) : null}
+        </ReactFlow>
+      </div>
     </div>
   );
 };

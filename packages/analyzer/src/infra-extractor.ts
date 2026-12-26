@@ -131,13 +131,14 @@ export function extractInfraSummary(repoRoot: string): InfraSummary {
 }
 
 export function buildDefaultLenses(snapshot: Omit<CommitSnapshot, 'lenses'>): DiagramLens[] {
-  const rankedModels = [...snapshot.dataModels].sort(
-    (a, b) => b.fields.filter((f) => f.relationTo).length - a.fields.filter((f) => f.relationTo).length
-  );
+  const rankedModels = [...snapshot.dataModels]
+    .sort((a, b) => b.fields.filter((f) => f.relationTo).length - a.fields.filter((f) => f.relationTo).length)
+    .slice(0, 10);
+  const pickedModelNames = new Set(rankedModels.map((m) => m.name));
   const erdLines = ['erDiagram'];
-  for (const model of rankedModels.slice(0, 14)) {
+  for (const model of rankedModels) {
     for (const f of model.fields) {
-      if (f.relationTo) {
+      if (f.relationTo && pickedModelNames.has(f.relationTo) && f.relationTo !== model.name) {
         erdLines.push(`  ${model.name} }o--|| ${f.relationTo} : "${f.name}"`);
       }
     }

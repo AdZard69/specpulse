@@ -1,7 +1,7 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Background, BackgroundVariant, Controls, Handle, MarkerType, MiniMap, Position,
-  ReactFlow, useEdgesState, useNodesState, type Edge, type Node, type NodeProps
+  ReactFlow, useEdgesState, useNodesState, type Edge, type Node, type NodeProps, type ReactFlowInstance
 } from '@xyflow/react';
 import type { ClassEntity, ClassRelation, CommitSnapshot, DiffStatus, SnapshotDiff } from '@specpulse/schema';
 import { diffColor, runElkLayout } from '../utils/elkLayout.js';
@@ -115,6 +115,7 @@ export const UmlCanvas: React.FC<{
   const [moduleFilter, setModuleFilter] = useState<string>('all');
   const [flowNodes, setFlowNodes, onNodesChange] = useNodesState<Node>([]);
   const [flowEdges, setFlowEdges, onEdgesChange] = useEdgesState<Edge>([]);
+  const rfRef = useRef<ReactFlowInstance | null>(null);
 
   const moduleGroups = useMemo(() => {
     const counts = new Map<string, number>();
@@ -194,6 +195,7 @@ export const UmlCanvas: React.FC<{
           };
         })
       );
+      requestAnimationFrame(() => rfRef.current?.fitView({ padding: 0.14, duration: 150 }));
     });
 
     return () => {
@@ -205,14 +207,14 @@ export const UmlCanvas: React.FC<{
     gridStyle === 'lines' ? BackgroundVariant.Lines : gridStyle === 'cross' ? BackgroundVariant.Cross : BackgroundVariant.Dots;
 
   return (
-    <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-      <div style={{ position: 'absolute', top: 12, left: 12, right: 260, zIndex: 10, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+    <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
+      <div className="sub-toolbar" style={{ padding: '10px 260px 10px 14px', borderBottom: '1px solid var(--border)', background: 'var(--panel)', alignItems: 'center' }}>
         <input
           type="text"
           placeholder="Search class / pattern..."
           value={classQuery}
           onChange={(e) => setClassQuery(e.target.value)}
-          style={{ width: 165, background: 'var(--panel)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, padding: '5px 9px', fontSize: 12 }}
+          style={{ width: 165, background: 'var(--panel-2)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, padding: '5px 9px', fontSize: 12 }}
         />
         {([
           ['all', `All (${snapshot.classes.length})`],
@@ -257,30 +259,33 @@ export const UmlCanvas: React.FC<{
           </>
         ) : null}
       </div>
-      <ReactFlow
-        nodes={flowNodes}
-        edges={flowEdges}
-        onNodesChange={onNodesChange}
-        onEdgesChange={onEdgesChange}
-        nodeTypes={nodeTypes}
-        colorMode={isLightTheme(theme) ? 'light' : 'dark'}
-        style={{ background: theme.tokens.bg }}
-        fitView
-      >
-        {gridStyle !== 'none' ? <Background variant={bgVariant} color="var(--bg-grid)" gap={20} /> : null}
-        <Controls />
-        <MiniMap
-          pannable
-          zoomable
-          bgColor="var(--panel-2)"
-          maskColor={`${theme.tokens.accent}22`}
-          maskStrokeColor={theme.tokens.accent}
-          maskStrokeWidth={2}
-          nodeStrokeColor={theme.tokens.text}
-          nodeStrokeWidth={2}
-          nodeColor={theme.tokens.violet}
-        />
-      </ReactFlow>
+      <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>
+        <ReactFlow
+          nodes={flowNodes}
+          edges={flowEdges}
+          onInit={(inst) => { rfRef.current = inst; }}
+          onNodesChange={onNodesChange}
+          onEdgesChange={onEdgesChange}
+          nodeTypes={nodeTypes}
+          colorMode={isLightTheme(theme) ? 'light' : 'dark'}
+          style={{ background: theme.tokens.bg }}
+          fitView
+        >
+          {gridStyle !== 'none' ? <Background variant={bgVariant} color="var(--bg-grid)" gap={20} /> : null}
+          <Controls />
+          <MiniMap
+            pannable
+            zoomable
+            bgColor="var(--panel-2)"
+            maskColor={`${theme.tokens.accent}22`}
+            maskStrokeColor={theme.tokens.accent}
+            maskStrokeWidth={2}
+            nodeStrokeColor={theme.tokens.text}
+            nodeStrokeWidth={2}
+            nodeColor={theme.tokens.violet}
+          />
+        </ReactFlow>
+      </div>
     </div>
   );
 };
