@@ -1,18 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Background,
-  BackgroundVariant,
-  Controls,
-  Handle,
-  MarkerType,
-  MiniMap,
-  Position,
-  ReactFlow,
-  useEdgesState,
-  useNodesState,
-  type Edge,
-  type Node,
-  type NodeProps
+  Background, BackgroundVariant, Controls, Handle, MarkerType, MiniMap, Position,
+  ReactFlow, useEdgesState, useNodesState, type Edge, type Node, type NodeProps
 } from '@xyflow/react';
 import type { ClassEntity, ClassRelation, CommitSnapshot, DiffStatus, SnapshotDiff } from '@specpulse/schema';
 import { diffColor, runElkLayout } from '../utils/elkLayout.js';
@@ -123,8 +112,16 @@ export const UmlCanvas: React.FC<{
   const [showProposed, setShowProposed] = useState(false);
   const [classQuery, setClassQuery] = useState('');
   const [patternFilter, setPatternFilter] = useState<'all' | 'patterns' | 'god'>('all');
+  const [moduleFilter, setModuleFilter] = useState<string>('all');
   const [flowNodes, setFlowNodes, onNodesChange] = useNodesState<Node>([]);
   const [flowEdges, setFlowEdges, onEdgesChange] = useEdgesState<Edge>([]);
+
+  const moduleGroups = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const c of snapshot.classes) counts.set(c.moduleGroup, (counts.get(c.moduleGroup) ?? 0) + 1);
+    return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+  }, [snapshot.classes]);
+  const hasAdmin = moduleGroups.some(([g]) => g === 'admin');
 
   const { activeClasses, activeRelations } = useMemo(() => {
     const rawClasses: ClassEntity[] = showProposed && targetPreview ? targetPreview.classes : snapshot.classes;
@@ -132,6 +129,10 @@ export const UmlCanvas: React.FC<{
 
     const q = classQuery.trim().toLowerCase();
     const filtered = rawClasses.filter((c) => {
+      if (!showProposed) {
+        if (moduleFilter === 'domain' && c.moduleGroup === 'admin') return false;
+        if (moduleFilter !== 'all' && moduleFilter !== 'domain' && c.moduleGroup !== moduleFilter) return false;
+      }
       if (patternFilter === 'patterns' && (!c.patternTag || c.patternTag === 'GodClass')) return false;
       if (patternFilter === 'god' && c.patternTag !== 'GodClass' && c.loc <= 300) return false;
       if (q && !`${c.name} ${c.moduleGroup} ${c.filePath} ${c.patternTag ?? ''}`.toLowerCase().includes(q)) return false;
@@ -143,7 +144,7 @@ export const UmlCanvas: React.FC<{
       activeClasses: filtered,
       activeRelations: rawRelations.filter((r) => ids.has(r.fromClassId) && ids.has(r.toClassId))
     };
-  }, [snapshot, targetPreview, showProposed, classQuery, patternFilter]);
+  }, [snapshot, targetPreview, showProposed, classQuery, patternFilter, moduleFilter]);
 
   useEffect(() => {
     let active = true;
@@ -211,15 +212,7 @@ export const UmlCanvas: React.FC<{
           placeholder="Search class / pattern..."
           value={classQuery}
           onChange={(e) => setClassQuery(e.target.value)}
-          style={{
-            width: 170,
-            background: 'var(--panel)',
-            color: 'var(--text)',
-            border: '1px solid var(--border)',
-            borderRadius: 8,
-            padding: '5px 9px',
-            fontSize: 12
-          }}
+          style={{ width: 165, background: 'var(--panel)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, padding: '5px 9px', fontSize: 12 }}
         />
         {([
           ['all', `All (${snapshot.classes.length})`],
@@ -230,6 +223,29 @@ export const UmlCanvas: React.FC<{
             {label}
           </button>
         ))}
+        {!showProposed && hasAdmin ? (
+          <button
+            className={`btn ${moduleFilter === 'domain' ? 'active' : ''}`}
+            onClick={() => setModuleFilter(moduleFilter === 'domain' ? 'all' : 'domain')}
+            title="Show public & domain modules without admin"
+          >
+            Public/Domain ({snapshot.classes.filter((c) => c.moduleGroup !== 'admin').length})
+          </button>
+        ) : null}
+        {!showProposed ? (
+          <select
+            value={moduleFilter}
+            onChange={(e) => setModuleFilter(e.target.value)}
+            style={{ background: 'var(--panel)', color: 'var(--text)', border: '1px solid var(--border)', borderRadius: 8, padding: '4px 8px', fontSize: 11.5 }}
+          >
+            <option value="all">All Modules ({snapshot.classes.length})</option>
+            {hasAdmin ? <option value="domain">Public / Domain only</option> : null}
+            {moduleGroups.map(([grp, count]) => (
+              <option key={grp} value={grp}>{grp} ({count})</option>
+            ))}
+          </select>
+        ) : null}
+        <span className="pill">{activeClasses.length} shown</span>
         {targetPreview ? (
           <>
             <button className={`btn ${!showProposed ? 'active' : ''}`} onClick={() => setShowProposed(false)}>

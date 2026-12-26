@@ -30,7 +30,10 @@ export async function runElkLayout(
     layoutOptions: {
       'elk.algorithm': 'layered',
       'elk.direction': direction,
+      'elk.aspectRatio': '1.7',
+      'elk.separateConnectedComponents': 'true',
       'elk.spacing.nodeNode': '42',
+      'elk.spacing.componentComponent': '56',
       'elk.layered.spacing.nodeNodeBetweenLayers': '68'
     },
     children: nodes.map((n) => ({ id: n.id, width: n.width, height: n.height })),
