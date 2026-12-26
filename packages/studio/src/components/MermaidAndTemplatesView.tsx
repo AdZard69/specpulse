@@ -70,7 +70,7 @@ export const MermaidAndTemplatesView: React.FC<{
 
   if (mode === 'mermaid') {
     return (
-      <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ padding: '20px 20px 76px', display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div className="sub-toolbar">
           {snapshot.lenses.map((item, idx) => (
             <button
@@ -95,7 +95,7 @@ export const MermaidAndTemplatesView: React.FC<{
   }
 
   return (
-    <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div style={{ padding: '20px 20px 76px', display: 'flex', flexDirection: 'column', gap: 14 }}>
       <div className="sub-toolbar">
         {(['treeview', 'swimlanes', 'fishbone', 'wardley'] as const).map((k) => (
           <button key={k} className={`btn ${templateKind === k ? 'active' : ''}`} onClick={() => setTemplateKind(k)}>

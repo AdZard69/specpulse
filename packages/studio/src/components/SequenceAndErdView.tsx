@@ -14,7 +14,7 @@ export const SequenceAndErdView: React.FC<{
   if (mode === 'sequence') {
     const flow = snapshot.sequences[selectedSeqIdx];
     return (
-      <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={{ padding: '20px 20px 76px', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div className="sub-toolbar">
           {snapshot.sequences.map((seq, i) => (
             <button
@@ -68,7 +68,7 @@ export const SequenceAndErdView: React.FC<{
   }
 
   return (
-    <div style={{ padding: 20, paddingTop: 58, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
+    <div style={{ padding: '58px 20px 76px', display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
       {snapshot.dataModels.length === 0 ? (
         <div className="card">No Prisma models detected in this snapshot.</div>
       ) : (
