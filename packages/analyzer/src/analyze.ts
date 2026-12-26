@@ -18,6 +18,7 @@ export interface AnalyzeOptions {
   parentSha?: string | null;
   branch?: string;
   githubUrl?: string;
+  timestamp?: string;
   intent?: string;
   workingTree?: boolean;
   enrichWithAi?: boolean;
@@ -140,7 +141,7 @@ export async function analyzeRepository(repoRoot: string, opts: AnalyzeOptions =
     parentSha: meta.parentSha,
     branch: meta.branch,
     githubUrl: meta.githubUrl,
-    timestamp: new Date().toISOString(),
+    timestamp: opts.timestamp || meta.timestamp || new Date().toISOString(),
     summary: {
       intent: meta.intent,
       moduleCount: nodes.length,

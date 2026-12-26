@@ -1,9 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { analyzeRepository } from '../index.js';
+import { analyzeCommitHistory, analyzeRepository, listGitHistory } from '../index.js';
 
 test('analyzer extracts JS ESM OOP patterns, Prisma models, SP-01/SP-04/SP-05 violations, and refactor slices', async () => {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'specpulse-analyzer-'));
@@ -116,6 +117,38 @@ test('analyzer extracts NestJS DI edges, decorator sequences, and monorepo paren
     assert.ok(snapshot.classRelations.some((r) => r.kind === 'injects' && r.label === 'DI'));
     assert.ok(snapshot.sequences.some((s) => s.entrypoint === 'GET /v2/bookings'));
     assert.ok(snapshot.nodes.some((n) => n.id === 'infra:queue'));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('analyzer backfills multi-commit Git history and resolves dotted GitHub repository URLs', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'specpulse-hist-'));
+  try {
+    const git = (args: string[]) => execFileSync('git', args, { cwd: tmpDir, stdio: 'ignore' });
+    git(['init']);
+    git(['config', 'user.name', 'Test User']);
+    git(['config', 'user.email', 'test@example.com']);
+    git(['remote', 'add', 'origin', 'git@github.com:org/my.repo.git']);
+    fs.mkdirSync(path.join(tmpDir, 'src'), { recursive: true });
+
+    fs.writeFileSync(path.join(tmpDir, 'src/a.ts'), 'export class AlphaService { ping() { return 1; } }\n');
+    git(['add', '.']);
+    git(['commit', '-m', 'init alpha']);
+
+    fs.writeFileSync(path.join(tmpDir, 'src/b.ts'), 'export class BetaService { pong() { return 2; } }\n');
+    git(['add', '.']);
+    git(['commit', '-m', 'add beta']);
+
+    const listing = listGitHistory(tmpDir, 5);
+    assert.equal(listing.repoUrl, 'https://github.com/org/my.repo');
+    assert.equal(listing.commits.length, 2);
+
+    const snaps = await analyzeCommitHistory(tmpDir, { count: 2 });
+    assert.equal(snaps.length, 2);
+    assert.equal(snaps[0].summary.moduleCount, 2);
+    assert.equal(snaps[1].summary.moduleCount, 1);
+    assert.ok(snaps[0].githubUrl?.startsWith('https://github.com/org/my.repo/commit/'));
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }

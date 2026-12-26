@@ -69,22 +69,29 @@ export function readGitMetadata(repoRoot: string, opts: AnalyzeOptions) {
     }
   };
 
+  const targetRef = opts.workingTree ? 'HEAD' : (opts.commitSha || 'HEAD');
   const commitSha = opts.workingTree
     ? 'working-tree'
     : opts.commitSha || safeGit(['rev-parse', 'HEAD']) || '0000000000000000000000000000000000000000';
-  const parentSha = opts.parentSha !== undefined ? opts.parentSha : safeGit(['rev-parse', 'HEAD^']) || null;
+  const parentSha = opts.parentSha !== undefined ? opts.parentSha : safeGit(['rev-parse', `${targetRef}^`]) || null;
   const branch = opts.branch || safeGit(['rev-parse', '--abbrev-ref', 'HEAD']) || 'main';
   const intent =
-    opts.intent || (opts.workingTree ? 'Live working-tree analysis' : safeGit(['log', '-1', '--pretty=%s'])) || 'Architecture snapshot';
+    opts.intent || (opts.workingTree ? 'Live working-tree analysis' : safeGit(['log', '-1', '--pretty=%s', targetRef])) || 'Architecture snapshot';
+  const timestamp = !opts.workingTree ? safeGit(['show', '-s', '--format=%cI', targetRef]) : '';
 
   let githubUrl = opts.githubUrl;
   if (!githubUrl && commitSha !== 'working-tree') {
-    const remote = safeGit(['remote', 'get-url', 'origin']);
-    const ghMatch = remote.match(/github\.com[:/]([^/]+\/[^/.]+)(?:\.git)?$/);
-    if (ghMatch) githubUrl = `https://github.com/${ghMatch[1]}/commit/${commitSha}`;
+    const remoteLines = [safeGit(['remote', 'get-url', 'origin']), ...safeGit(['remote', '-v']).split(/\r?\n/)];
+    for (const line of remoteLines) {
+      const ghMatch = line.match(/github\.com[:/]([^/\s]+\/[^/\s]+?)(?:\.git)?(?:\s|$)/);
+      if (ghMatch) {
+        githubUrl = `https://github.com/${ghMatch[1]}/commit/${commitSha}`;
+        break;
+      }
+    }
   }
 
-  return { commitSha, parentSha, branch, intent, githubUrl };
+  return { commitSha, parentSha, branch, intent, githubUrl, timestamp };
 }
 
 function classifyNodeKind(relPath: string): { kind: ArchNode['kind']; groupBox: string; iconSlug: string } {

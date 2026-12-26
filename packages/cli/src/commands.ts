@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { analyzeRepository } from '@specpulse/analyzer';
+import { analyzeCommitHistory, analyzeRepository, listGitHistory } from '@specpulse/analyzer';
 import {
   hydrateIndexFromGitRef,
   persistSnapshot,
@@ -49,9 +49,17 @@ export async function cmdInit(repoRoot: string): Promise<void> {
 
 export async function cmdAnalyze(
   repoRoot: string,
-  opts: { workingTree?: boolean; json?: boolean } = {}
+  opts: { workingTree?: boolean; json?: boolean; history?: number } = {}
 ): Promise<number> {
   const absRoot = path.resolve(repoRoot);
+  if (opts.history && opts.history > 0) {
+    const store = new SnapshotIndexStore(absRoot);
+    const existingShas = new Set(store.listSummaries(100).map((s) => s.commitSha));
+    store.close();
+    const snaps = await analyzeCommitHistory(absRoot, { count: opts.history, existingShas });
+    for (const s of snaps) persistSnapshot(absRoot, s);
+    if (!opts.json) console.log(`[SpecPulse] Analyzed ${snaps.length} historical commit(s) into Git/SQLite store.`);
+  }
   const snapshot = await analyzeRepository(absRoot, { workingTree: opts.workingTree });
   const { archCommit } = persistSnapshot(absRoot, snapshot);
 
@@ -152,6 +160,39 @@ export function startStudioServer(repoRoot: string, port = 4318, enableWatch = f
       });
       sseClients.add(res);
       req.on('close', () => sseClients.delete(res));
+      return;
+    }
+
+    if (reqPath === '/api/commits') {
+      const store = new SnapshotIndexStore(absRoot);
+      const analyzed = new Set(store.listSummaries(100).map((s) => s.commitSha));
+      store.close();
+      const history = listGitHistory(absRoot, 15);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(
+        JSON.stringify({
+          ...history,
+          commits: history.commits.map((c) => ({ ...c, analyzed: analyzed.has(c.sha) }))
+        })
+      );
+      return;
+    }
+
+    if (reqPath === '/api/analyze-history' && req.method === 'POST') {
+      let bodyText = '';
+      for await (const chunk of req) bodyText += chunk;
+      const body = (bodyText ? JSON.parse(bodyText) : {}) as { count?: number; shas?: string[] };
+      const store = new SnapshotIndexStore(absRoot);
+      const existingShas = new Set(store.listSummaries(100).map((s) => s.commitSha));
+      store.close();
+      const added = await analyzeCommitHistory(absRoot, { count: body.count ?? 5, shas: body.shas, existingShas });
+      for (const s of added) persistSnapshot(absRoot, s);
+      const readStore = new SnapshotIndexStore(absRoot);
+      const snapshots = readStore.listSnapshots(40);
+      readStore.close();
+      broadcastReload();
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ addedCount: added.length, snapshots }));
       return;
     }
 
