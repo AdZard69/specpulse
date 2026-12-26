@@ -1,11 +1,10 @@
-:root,
-[data-skin='jubi-obito'] {
+:root {
   --bg: #050709;
   --bg-grid: rgba(168, 203, 224, 0.065);
   --panel: #0b0f14;
   --panel-2: #121923;
   --border: rgba(168, 203, 224, 0.22);
-  --border-dashed: rgba(147, 197, 232, 0.45);
+  --border-dashed: rgba(159, 208, 240, 0.45);
   --text: #e9f1f7;
   --muted: #8a9bb0;
   --accent: #9fd0f0;
@@ -17,66 +16,6 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
   --node-radius: 12px;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
-}
-
-[data-skin='bytebytego-dark'] {
-  --bg: #080d1a;
-  --bg-grid: rgba(148, 163, 184, 0.08);
-  --panel: #0f172a;
-  --panel-2: #162036;
-  --border: rgba(148, 163, 184, 0.22);
-  --border-dashed: rgba(56, 189, 248, 0.45);
-  --text: #f1f5f9;
-  --muted: #94a3b8;
-  --accent: #38bdf8;
-  --violet: #a78bfa;
-  --green: #34d399;
-  --amber: #fbbf24;
-  --red: #fb7185;
-  --font-ui: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-  --node-radius: 12px;
-  --shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
-}
-
-[data-skin='clean-light'] {
-  --bg: #f8fafc;
-  --bg-grid: rgba(15, 23, 42, 0.07);
-  --panel: #ffffff;
-  --panel-2: #f1f5f9;
-  --border: #cbd5e1;
-  --border-dashed: #64748b;
-  --text: #0f172a;
-  --muted: #475569;
-  --accent: #0284c7;
-  --violet: #7c3aed;
-  --green: #059669;
-  --amber: #d97706;
-  --red: #e11d48;
-  --font-ui: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-  --node-radius: 10px;
-  --shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
-}
-
-[data-skin='sketch'] {
-  --bg: #fffdf5;
-  --bg-grid: rgba(30, 41, 59, 0.06);
-  --panel: #fffbeb;
-  --panel-2: #fef3c7;
-  --border: #1e293b;
-  --border-dashed: #1e293b;
-  --text: #1e293b;
-  --muted: #475569;
-  --accent: #2563eb;
-  --violet: #7c3aed;
-  --green: #16a34a;
-  --amber: #d97706;
-  --red: #dc2626;
-  --font-ui: 'Comic Sans MS', 'Chalkboard SE', 'Segoe Print', cursive, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --node-radius: 14px 10px 16px 11px;
-  --shadow: 3px 4px 0 #1e293b;
 }
 
 * {
@@ -196,8 +135,8 @@ body,
   box-shadow: var(--shadow);
 }
 
-[data-skin='sketch'] .card,
-[data-skin='sketch'] .btn {
+[data-sketch='true'] .card,
+[data-sketch='true'] .btn {
   border-width: 2px;
 }
 
@@ -218,7 +157,35 @@ body,
 .pill-accent { color: var(--accent); border-color: var(--accent); }
 .pill-violet { color: var(--violet); border-color: var(--violet); }
 
-/* React Flow theme integration (fixes bright white controls & attribution) */
+.theme-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 20px;
+}
+
+.theme-modal {
+  width: min(940px, 96vw);
+  max-height: 86vh;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
+  gap: 10px;
+}
+
 .react-flow__controls {
   background: var(--panel) !important;
   border: 1px solid var(--border) !important;
