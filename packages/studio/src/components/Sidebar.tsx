@@ -52,7 +52,7 @@ export const Sidebar: React.FC<{
   const isWide = panelMode === 'maximized';
 
   return (
-    <aside className="sidebar">
+    <aside className={isWide ? 'sidebar wide' : 'sidebar'}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
         <span style={{ fontWeight: 700, fontSize: 12, color: 'var(--accent)', letterSpacing: '0.02em' }}>
           INSPECTOR &amp; COMMIT HISTORY

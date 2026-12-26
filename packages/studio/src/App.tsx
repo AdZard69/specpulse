@@ -157,12 +157,6 @@ export const App: React.FC = () => {
 
   const hasSelection = Boolean(selectedNode || selectedClass);
   const shellRows = topPanel === 'minimized' ? '0px 1fr' : 'auto 1fr';
-  const workCols =
-    leftPanel === 'maximized' && hasSelection
-      ? '1fr 0px 0px'
-      : sidePanel === 'maximized'
-        ? '0px 0px 1fr'
-        : `${leftPanel === 'normal' && hasSelection ? '340px' : '0px'} 1fr ${sidePanel === 'normal' ? '370px' : '0px'}`;
   const isSketch = activeTheme.category === 'sketch' || prefs.radiusStyle === 'sketch';
   const showCenter = !(leftPanel === 'maximized' && hasSelection) && sidePanel !== 'maximized';
 
@@ -215,7 +209,7 @@ export const App: React.FC = () => {
         <div />
       )}
 
-      <div className="workspace" style={{ gridTemplateColumns: workCols }}>
+      <div className="workspace">
         {topPanel === 'minimized' ? (
           <button
             className="btn active floating-restore"
@@ -237,8 +231,8 @@ export const App: React.FC = () => {
           onClear={() => { setSelectedNode(null); setSelectedClass(null); setLeftPanel('minimized'); }}
         />
 
-        <main className="main-pane">
-          {showCenter ? (
+        {showCenter ? (
+          <main className="main-pane">
             <div style={{ position: 'absolute', top: 12, right: 14, zIndex: 35, display: 'flex', gap: 6, alignItems: 'center' }}>
               <button className="btn" onClick={() => setThemeModalOpen(true)} title="Open Theme & Developer UX Studio">
                 <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 99, background: activeTheme.tokens.accent, marginRight: 6 }} />
@@ -250,30 +244,30 @@ export const App: React.FC = () => {
                 </button>
               ) : null}
             </div>
-          ) : null}
 
-          {showCenter && leftPanel === 'minimized' && hasSelection ? (
-            <button className="btn active legend-floating" style={{ bottom: 14, left: 56 }} onClick={() => setLeftPanel('normal')} title="Open selected element details">
-              ▸ {selectedClass?.name ?? selectedNode?.label}
-            </button>
-          ) : null}
+            {leftPanel === 'minimized' && hasSelection ? (
+              <button className="btn active legend-floating" style={{ bottom: 14, left: 56 }} onClick={() => setLeftPanel('normal')} title="Open selected element details">
+                ▸ {selectedClass?.name ?? selectedNode?.label}
+              </button>
+            ) : null}
 
-          <div className="main-scroll">
-            {showCenter && (viewTab === 'hld' || viewTab === 'coupling') && (
-              <HldCanvas snapshot={currentSnapshot} diff={diff} mode={viewTab} gridStyle={prefs.gridStyle} animateEdges={prefs.animateEdges} theme={activeTheme} onSelectNode={pickNode} />
-            )}
-            {showCenter && viewTab === 'uml' && (
-              <UmlCanvas snapshot={currentSnapshot} diff={diff} gridStyle={prefs.gridStyle} theme={activeTheme} onSelectClass={pickClass} />
-            )}
-            {showCenter && (viewTab === 'sequence' || viewTab === 'erd') && (
-              <SequenceAndErdView snapshot={currentSnapshot} theme={activeTheme} mode={viewTab} />
-            )}
-            {showCenter && (viewTab === 'mermaid' || viewTab === 'templates') && (
-              <MermaidAndTemplatesView snapshot={currentSnapshot} theme={activeTheme} mode={viewTab} />
-            )}
-          </div>
-          {showCenter ? <LegendOverlay viewTab={viewTab} /> : null}
-        </main>
+            <div className="main-scroll">
+              {(viewTab === 'hld' || viewTab === 'coupling') && (
+                <HldCanvas snapshot={currentSnapshot} diff={diff} mode={viewTab} gridStyle={prefs.gridStyle} animateEdges={prefs.animateEdges} theme={activeTheme} onSelectNode={pickNode} />
+              )}
+              {viewTab === 'uml' && (
+                <UmlCanvas snapshot={currentSnapshot} diff={diff} gridStyle={prefs.gridStyle} theme={activeTheme} onSelectClass={pickClass} />
+              )}
+              {(viewTab === 'sequence' || viewTab === 'erd') && (
+                <SequenceAndErdView snapshot={currentSnapshot} theme={activeTheme} mode={viewTab} />
+              )}
+              {(viewTab === 'mermaid' || viewTab === 'templates') && (
+                <MermaidAndTemplatesView snapshot={currentSnapshot} theme={activeTheme} mode={viewTab} />
+              )}
+            </div>
+            <LegendOverlay viewTab={viewTab} />
+          </main>
+        ) : null}
 
         <Sidebar
           snapshots={snapshots} selectedIdx={selectedIdx} compareIdx={compareIdx}

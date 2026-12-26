@@ -61,7 +61,7 @@ export const LeftInspectorPanel: React.FC<{
   };
 
   return (
-    <aside className="left-inspector">
+    <aside className={isWide ? 'left-inspector wide' : 'left-inspector'}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
         <span style={{ fontWeight: 700, fontSize: 12, color: 'var(--accent)', letterSpacing: '0.02em' }}>
           ELEMENT DETAILS
