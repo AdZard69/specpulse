@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Background,
+  BackgroundVariant,
   Controls,
   Handle,
   MarkerType,
@@ -15,6 +16,7 @@ import {
 } from '@xyflow/react';
 import type { ClassEntity, ClassRelation, CommitSnapshot, DiffStatus, SnapshotDiff } from '@specpulse/schema';
 import { diffColor, runElkLayout } from '../utils/elkLayout.js';
+import type { GridStyle, StudioTheme } from '../themes/themeRegistry.js';
 
 interface UmlNodeData extends Record<string, unknown> {
   entity: ClassEntity;
@@ -129,8 +131,10 @@ const nodeTypes = { umlCard: UmlClassCard };
 export const UmlCanvas: React.FC<{
   snapshot: CommitSnapshot;
   diff: SnapshotDiff | null;
+  gridStyle: GridStyle;
+  theme: StudioTheme;
   onSelectClass: (cls: ClassEntity) => void;
-}> = ({ snapshot, diff, onSelectClass }) => {
+}> = ({ snapshot, diff, gridStyle, theme, onSelectClass }) => {
   const targetPreview = useMemo(
     () => snapshot.refactorSlices.find((s) => Boolean(s.proposedTargetUml))?.proposedTargetUml ?? null,
     [snapshot]
@@ -198,6 +202,13 @@ export const UmlCanvas: React.FC<{
     };
   }, [activeClasses, activeRelations, diff, showProposed, onSelectClass, setFlowNodes, setFlowEdges]);
 
+  const bgVariant =
+    gridStyle === 'lines'
+      ? BackgroundVariant.Lines
+      : gridStyle === 'cross'
+        ? BackgroundVariant.Cross
+        : BackgroundVariant.Dots;
+
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
       {targetPreview ? (
@@ -218,18 +229,18 @@ export const UmlCanvas: React.FC<{
         nodeTypes={nodeTypes}
         fitView
       >
-        <Background color="var(--bg-grid)" gap={20} />
+        {gridStyle !== 'none' ? <Background variant={bgVariant} color="var(--bg-grid)" gap={20} /> : null}
         <Controls />
         <MiniMap
           pannable
           zoomable
           bgColor="var(--panel-2)"
-          maskColor="rgba(159, 208, 240, 0.14)"
-          maskStrokeColor="var(--accent)"
+          maskColor={`${theme.tokens.accent}22`}
+          maskStrokeColor={theme.tokens.accent}
           maskStrokeWidth={2}
-          nodeStrokeColor="var(--text)"
+          nodeStrokeColor={theme.tokens.text}
           nodeStrokeWidth={2}
-          nodeColor="#b69ef5"
+          nodeColor={theme.tokens.violet}
         />
       </ReactFlow>
     </div>

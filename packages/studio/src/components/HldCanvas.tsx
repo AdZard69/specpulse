@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Background,
+  BackgroundVariant,
   Controls,
   Handle,
   MarkerType,
@@ -16,6 +17,7 @@ import {
 import type { ArchEdge, ArchNode, CommitSnapshot, DiffStatus, SnapshotDiff } from '@specpulse/schema';
 import { TechIcon } from '../icons/TechIcon.js';
 import { diffColor, runElkLayout } from '../utils/elkLayout.js';
+import type { GridStyle, StudioTheme } from '../themes/themeRegistry.js';
 
 interface HldNodeData extends Record<string, unknown> {
   archNode: ArchNode;
@@ -149,17 +151,24 @@ export const HldCanvas: React.FC<{
   snapshot: CommitSnapshot;
   diff: SnapshotDiff | null;
   mode: 'hld' | 'coupling';
+  gridStyle: GridStyle;
+  animateEdges: boolean;
+  theme: StudioTheme;
   onSelectNode: (node: ArchNode) => void;
-}> = ({ snapshot, diff, mode, onSelectNode }) => {
+}> = ({ snapshot, diff, mode, gridStyle, animateEdges, theme, onSelectNode }) => {
   const [expandAllHld, setExpandAllHld] = useState(false);
   const [showMiniMap, setShowMiniMap] = useState(true);
   const [flowNodes, setFlowNodes, onNodesChange] = useNodesState<Node>([]);
   const [flowEdges, setFlowEdges, onEdgesChange] = useEdgesState<Edge>([]);
 
+  const subsystemGraph = useMemo(
+    () => aggregateForCleanHld(snapshot.nodes, snapshot.edges),
+    [snapshot]
+  );
+
   const { visibleNodes, visibleEdges } = useMemo(() => {
     if (mode === 'hld' && !expandAllHld) {
-      const agg = aggregateForCleanHld(snapshot.nodes, snapshot.edges);
-      return { visibleNodes: agg.nodes, visibleEdges: agg.edges };
+      return { visibleNodes: subsystemGraph.nodes, visibleEdges: subsystemGraph.edges };
     }
     const baseNodes =
       mode === 'hld' ? snapshot.nodes : snapshot.nodes.filter((n) => n.loc > 0 || n.fanIn > 0 || n.fanOut > 0);
@@ -168,7 +177,7 @@ export const HldCanvas: React.FC<{
       visibleNodes: baseNodes,
       visibleEdges: snapshot.edges.filter((e) => ids.has(e.fromId) && ids.has(e.toId) && e.fromId !== e.toId)
     };
-  }, [snapshot, mode, expandAllHld]);
+  }, [snapshot, subsystemGraph, mode, expandAllHld]);
 
   useEffect(() => {
     let active = true;
@@ -204,7 +213,7 @@ export const HldCanvas: React.FC<{
             id: e.id,
             source: e.fromId,
             target: e.toId,
-            animated: e.isAsync || e.isCycle,
+            animated: animateEdges && (e.isAsync || e.isCycle),
             label: showLabel ? `${prefix}${e.protocol}${guard}${flag}` : undefined,
             labelStyle: { fill: 'var(--text)', fontSize: 10.5, fontWeight: 600 },
             labelBgStyle: { fill: 'var(--panel)', fillOpacity: 0.92 },
@@ -222,7 +231,14 @@ export const HldCanvas: React.FC<{
     return () => {
       active = false;
     };
-  }, [visibleNodes, visibleEdges, mode, diff, onSelectNode, setFlowNodes, setFlowEdges]);
+  }, [visibleNodes, visibleEdges, mode, diff, animateEdges, onSelectNode, setFlowNodes, setFlowEdges]);
+
+  const bgVariant =
+    gridStyle === 'lines'
+      ? BackgroundVariant.Lines
+      : gridStyle === 'cross'
+        ? BackgroundVariant.Cross
+        : BackgroundVariant.Dots;
 
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
@@ -230,7 +246,7 @@ export const HldCanvas: React.FC<{
         {mode === 'hld' && snapshot.nodes.length > 24 ? (
           <>
             <button className={`btn ${!expandAllHld ? 'active' : ''}`} onClick={() => setExpandAllHld(false)}>
-              Subsystem HLD ({visibleNodes.length})
+              Subsystem HLD ({subsystemGraph.nodes.length})
             </button>
             <button className={`btn ${expandAllHld ? 'active' : ''}`} onClick={() => setExpandAllHld(true)}>
               All Files ({snapshot.nodes.length})
@@ -249,23 +265,23 @@ export const HldCanvas: React.FC<{
         nodeTypes={nodeTypes}
         fitView
       >
-        <Background color="var(--bg-grid)" gap={20} />
+        {gridStyle !== 'none' ? <Background variant={bgVariant} color="var(--bg-grid)" gap={20} /> : null}
         <Controls />
         {showMiniMap ? (
           <MiniMap
             pannable
             zoomable
             bgColor="var(--panel-2)"
-            maskColor="rgba(159, 208, 240, 0.14)"
-            maskStrokeColor="var(--accent)"
+            maskColor={`${theme.tokens.accent}22`}
+            maskStrokeColor={theme.tokens.accent}
             maskStrokeWidth={2}
-            nodeStrokeColor="var(--text)"
+            nodeStrokeColor={theme.tokens.text}
             nodeStrokeWidth={2}
             nodeColor={(n) => {
               const d = n.data as HldNodeData | undefined;
-              if (d?.archNode.healthStatus === 'FAIL') return '#fb7185';
-              if (d?.archNode.healthStatus === 'WARN') return '#facc15';
-              return '#9fd0f0';
+              if (d?.archNode.healthStatus === 'FAIL') return theme.tokens.red;
+              if (d?.archNode.healthStatus === 'WARN') return theme.tokens.amber;
+              return theme.tokens.accent;
             }}
           />
         ) : null}

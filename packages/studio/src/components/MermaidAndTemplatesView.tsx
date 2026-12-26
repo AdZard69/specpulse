@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import mermaid from 'mermaid';
 import type { CommitSnapshot } from '@specpulse/schema';
+import type { StudioTheme } from '../themes/themeRegistry.js';
 
 export const MermaidAndTemplatesView: React.FC<{
   snapshot: CommitSnapshot;
-  skin: 'jubi-obito' | 'bytebytego-dark' | 'clean-light' | 'sketch';
+  theme: StudioTheme;
   mode: 'mermaid' | 'templates';
-}> = ({ snapshot, skin, mode }) => {
+}> = ({ snapshot, theme, mode }) => {
   const [selectedLensIdx, setSelectedLensIdx] = useState(0);
   const [templateKind, setTemplateKind] = useState<'treeview' | 'swimlanes' | 'fishbone' | 'wardley'>('treeview');
   const [svgHtml, setSvgHtml] = useState('');
@@ -17,13 +18,11 @@ export const MermaidAndTemplatesView: React.FC<{
   useEffect(() => {
     if (mode !== 'mermaid' || !lens) return;
     let cancelled = false;
-    const mermaidTheme =
-      skin === 'jubi-obito' || skin === 'bytebytego-dark' ? 'dark' : skin === 'sketch' ? 'neutral' : 'default';
 
     mermaid.initialize({
       startOnLoad: false,
-      theme: mermaidTheme,
-      look: skin === 'sketch' ? 'handDrawn' : 'classic',
+      theme: theme.mermaidTheme,
+      look: theme.mermaidLook,
       securityLevel: 'loose'
     });
 
@@ -42,7 +41,7 @@ export const MermaidAndTemplatesView: React.FC<{
     return () => {
       cancelled = true;
     };
-  }, [mode, lens, skin]);
+  }, [mode, lens, theme]);
 
   if (mode === 'mermaid') {
     return (

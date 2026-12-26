@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { diffSnapshots, type ArchNode, type ClassEntity, type CommitSnapshot } from '@specpulse/schema';
 import { HldCanvas } from './components/HldCanvas.js';
 import { UmlCanvas } from './components/UmlCanvas.js';
@@ -6,10 +6,17 @@ import { SequenceAndErdView } from './components/SequenceAndErdView.js';
 import { MermaidAndTemplatesView } from './components/MermaidAndTemplatesView.js';
 import { LegendOverlay } from './components/LegendOverlay.js';
 import { Sidebar, type PanelMode } from './components/Sidebar.js';
+import { ThemeStudioModal } from './components/ThemeStudioModal.js';
+import {
+  getThemeById,
+  getThemeCssVars,
+  loadStudioPrefs,
+  saveStudioPrefs,
+  type StudioPrefs
+} from './themes/themeRegistry.js';
 import { DEMO_SNAPSHOTS } from './data/demoSnapshots.js';
 
 type ViewTab = 'hld' | 'coupling' | 'uml' | 'sequence' | 'erd' | 'mermaid' | 'templates';
-type Skin = 'jubi-obito' | 'bytebytego-dark' | 'clean-light' | 'sketch';
 
 const VIEW_TABS: Array<[ViewTab, string]> = [
   ['hld', 'Zoom 0: HLD'],
@@ -21,24 +28,39 @@ const VIEW_TABS: Array<[ViewTab, string]> = [
   ['templates', 'SVG Templates']
 ];
 
-const SKINS: Array<[Skin, string]> = [
-  ['jubi-obito', 'JubiObito'],
-  ['bytebytego-dark', 'Dark'],
-  ['clean-light', 'Light'],
-  ['sketch', 'Sketch']
-];
-
 export const App: React.FC = () => {
   const [snapshots, setSnapshots] = useState<CommitSnapshot[]>(DEMO_SNAPSHOTS);
   const [selectedIdx, setSelectedIdx] = useState(DEMO_SNAPSHOTS.length - 1);
   const [compareIdx, setCompareIdx] = useState<number | null>(DEMO_SNAPSHOTS.length > 1 ? 0 : null);
   const [viewTab, setViewTab] = useState<ViewTab>('hld');
-  const [skin, setSkin] = useState<Skin>('jubi-obito');
+  const [prefs, setPrefs] = useState<StudioPrefs>(loadStudioPrefs);
+  const [themeModalOpen, setThemeModalOpen] = useState(false);
   const [topPanel, setTopPanel] = useState<PanelMode>('normal');
   const [sidePanel, setSidePanel] = useState<PanelMode>('normal');
   const [selectedNode, setSelectedNode] = useState<ArchNode | null>(null);
   const [selectedClass, setSelectedClass] = useState<ClassEntity | null>(null);
-  const [isLiveMode, setIsLiveMode] = useState(false);
+
+  const activeTheme = useMemo(() => getThemeById(prefs.themeId), [prefs.themeId]);
+  const themeStyle = useMemo(
+    () => getThemeCssVars(activeTheme, prefs) as React.CSSProperties,
+    [activeTheme, prefs]
+  );
+
+  const updatePrefs = useCallback((patch: Partial<StudioPrefs>) => {
+    setPrefs((prev) => {
+      const next = { ...prev, ...patch };
+      saveStudioPrefs(next);
+      return next;
+    });
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setThemeModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -51,10 +73,9 @@ export const App: React.FC = () => {
           setSnapshots(data.snapshots);
           setSelectedIdx(0);
           setCompareIdx(data.snapshots.length > 1 ? 1 : null);
-          setIsLiveMode(true);
         }
       } catch {
-        // Standalone mode cleanly keeps built-in demo snapshots
+        // Standalone mode keeps built-in demo snapshots
       }
     };
     loadSnapshots();
@@ -72,24 +93,25 @@ export const App: React.FC = () => {
   const currentSnapshot = snapshots[Math.min(selectedIdx, snapshots.length - 1)] ?? DEMO_SNAPSHOTS[0];
   const compareSnapshot = compareIdx !== null ? (snapshots[compareIdx] ?? null) : null;
   const diff = useMemo(
-    () => (compareSnapshot && compareSnapshot.commitSha !== currentSnapshot.commitSha ? diffSnapshots(compareSnapshot, currentSnapshot) : null),
+    () =>
+      compareSnapshot && compareSnapshot.commitSha !== currentSnapshot.commitSha
+        ? diffSnapshots(compareSnapshot, currentSnapshot)
+        : null,
     [compareSnapshot, currentSnapshot]
   );
 
   const shellRows = topPanel === 'minimized' ? '0px 1fr' : 'auto 1fr';
   const workCols = sidePanel === 'minimized' ? '1fr 0px' : sidePanel === 'maximized' ? '0px 1fr' : '1fr 370px';
+  const isSketch = activeTheme.category === 'sketch' || prefs.radiusStyle === 'sketch';
 
   return (
-    <div className="studio-shell" data-skin={skin} style={{ gridTemplateRows: shellRows }}>
+    <div className="studio-shell" data-sketch={isSketch} style={{ ...themeStyle, gridTemplateRows: shellRows }}>
       {topPanel !== 'minimized' ? (
         <header className="topbar">
           <div className="topbar-row">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, whiteSpace: 'nowrap' }}>
-              <strong style={{ fontSize: 15, letterSpacing: '-0.02em', color: 'var(--accent)' }}>SpecPulse</strong>
-              <span className={`pill ${isLiveMode ? 'pill-pass' : 'pill-accent'}`} style={{ whiteSpace: 'nowrap' }}>
-                {isLiveMode ? 'Live Repo' : 'Demo Mode'}
-              </span>
-            </div>
+            <strong style={{ fontSize: 15, letterSpacing: '-0.02em', color: 'var(--accent)', whiteSpace: 'nowrap' }}>
+              SpecPulse
+            </strong>
 
             <nav style={{ display: 'flex', gap: 6, flexWrap: topPanel === 'maximized' ? 'wrap' : 'nowrap' }}>
               {VIEW_TABS.map(([id, label]) => (
@@ -99,12 +121,7 @@ export const App: React.FC = () => {
               ))}
             </nav>
 
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-              {SKINS.map(([s, label]) => (
-                <button key={s} className={`btn ${skin === s ? 'active' : ''}`} onClick={() => setSkin(s)}>
-                  {label}
-                </button>
-              ))}
+            <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
               <button className="btn" title="Minimize top bar" onClick={() => setTopPanel('minimized')}>
                 _
               </button>
@@ -147,23 +164,50 @@ export const App: React.FC = () => {
           </button>
         ) : null}
 
-        {sidePanel === 'minimized' ? (
-          <button
-            className="btn active floating-restore"
-            style={{ top: topPanel === 'minimized' ? 12 : 66, right: 14 }}
-            onClick={() => setSidePanel('normal')}
-          >
-            ◀ Panel ({currentSnapshot.refactorSlices.length})
-          </button>
-        ) : null}
-
         <main className="main-pane">
+          {/* Separated Theme Studio Trigger (decoupled from top navbar) */}
+          {sidePanel !== 'maximized' ? (
+            <div
+              style={{
+                position: 'absolute',
+                top: 12,
+                right: 14,
+                zIndex: 35,
+                display: 'flex',
+                gap: 6,
+                alignItems: 'center'
+              }}
+            >
+              <button className="btn" onClick={() => setThemeModalOpen(true)} title="Open Theme & Developer UX Studio">
+                <span
+                  style={{
+                    display: 'inline-block',
+                    width: 8,
+                    height: 8,
+                    borderRadius: 99,
+                    background: activeTheme.tokens.accent,
+                    marginRight: 6
+                  }}
+                />
+                Theme: {activeTheme.name}
+              </button>
+              {sidePanel === 'minimized' ? (
+                <button className="btn active" onClick={() => setSidePanel('normal')}>
+                  ◀ Panel ({currentSnapshot.refactorSlices.length})
+                </button>
+              ) : null}
+            </div>
+          ) : null}
+
           <div className="main-scroll">
             {sidePanel !== 'maximized' && (viewTab === 'hld' || viewTab === 'coupling') && (
               <HldCanvas
                 snapshot={currentSnapshot}
                 diff={diff}
                 mode={viewTab}
+                gridStyle={prefs.gridStyle}
+                animateEdges={prefs.animateEdges}
+                theme={activeTheme}
                 onSelectNode={(node) => {
                   setSelectedNode(node);
                   setSelectedClass(null);
@@ -174,6 +218,8 @@ export const App: React.FC = () => {
               <UmlCanvas
                 snapshot={currentSnapshot}
                 diff={diff}
+                gridStyle={prefs.gridStyle}
+                theme={activeTheme}
                 onSelectClass={(cls) => {
                   setSelectedClass(cls);
                   setSelectedNode(null);
@@ -184,7 +230,7 @@ export const App: React.FC = () => {
               <SequenceAndErdView snapshot={currentSnapshot} mode={viewTab} />
             )}
             {sidePanel !== 'maximized' && (viewTab === 'mermaid' || viewTab === 'templates') && (
-              <MermaidAndTemplatesView snapshot={currentSnapshot} skin={skin} mode={viewTab} />
+              <MermaidAndTemplatesView snapshot={currentSnapshot} theme={activeTheme} mode={viewTab} />
             )}
           </div>
           {sidePanel !== 'maximized' ? <LegendOverlay viewTab={viewTab} /> : null}
@@ -204,6 +250,13 @@ export const App: React.FC = () => {
           onChangeMode={setSidePanel}
         />
       </div>
+
+      <ThemeStudioModal
+        open={themeModalOpen}
+        prefs={prefs}
+        onUpdatePrefs={updatePrefs}
+        onClose={() => setThemeModalOpen(false)}
+      />
     </div>
   );
 };
