@@ -1,56 +1,114 @@
 # SpecPulse
 
-**A local-first, zero-token System Design Control Plane, OOP/LLD Visualizer, and Anti-Bloat Guardrail for JavaScript, TypeScript, Express, and Prisma codebases.**
+**A local-first, zero-token System Design Control Plane, OOP/LLD Visualizer, and Anti-Bloat Guardrail for JavaScript, TypeScript, Express, NestJS, and Prisma codebases.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Node >= 20](https://img.shields.io/badge/node-%3E%3D20.0.0-brightgreen.svg)](https://nodejs.org)
 [![Zero LLM Tokens](https://img.shields.io/badge/Analyzer-0%20LLM%20Tokens-success.svg)](#how-it-works-0-llm-tokens)
+[![19 Themes](https://img.shields.io/badge/Studio-19%20WCAG%20Themes-blueviolet.svg)](#theme--developer-ux-studio)
 
-AI coding agents and fast-moving teams make it easy to ship working endpoints—while silently creating 800-line God services, hidden circular imports, unindexed Prisma tables, N+1 query loops, and architectural drift that nobody sees until production hurts.
+AI coding agents and fast-moving teams make it easy to ship endpoints quickly—while silently accumulating 800-line God services, hidden circular imports, unindexed Prisma tables, N+1 query loops, and architectural drift nobody notices until production degrades.
 
-**SpecPulse inspects your real codebase statically in seconds**—using zero LLM tokens—and renders one unified interactive Studio for HLD graphs, module coupling, OOP/UML class hierarchies, request/WebSocket sequences, Prisma ERDs, Mermaid lenses, and ranked refactoring slices backed by Git commit history.
+**SpecPulse inspects your real codebase statically in seconds—using 0 LLM tokens**—and renders one unified interactive Studio for HLD topology, module coupling, OOP/UML hierarchies, HTTP & WebSocket sequence lifelines, Prisma ERDs, Mermaid lenses, and ranked refactoring slices backed by Git commit history.
+
+<p align="center">
+  <img src="./docs/screenshots/01-hld-control-plane.png" alt="SpecPulse Studio analyzing calcom/cal.com: HLD topology, commit time-slider, and ranked refactor slices" width="100%" />
+</p>
+<p align="center">
+  <em>Real-world run on <a href="https://github.com/calcom/cal.com">calcom/cal.com</a> (<code>apps/api/v2</code> + <code>packages/prisma/schema.prisma</code>): 524 modules, 619 OOP classes, 100 Prisma models, 118 rule findings, and 58 ranked slices generated deterministically with <strong>0 LLM tokens</strong>.</em>
+</p>
 
 ---
 
-## Key Capabilities
+## Proof Across Every Layer (Analyzed on Cal.com API v2)
 
-- **100% Local & Deterministic (0 Tokens):** Static AST (`ts-morph` with JS + TS support), Prisma schema parsing, Express/Socket.IO route tracing, and `SP-01`..`SP-06` fitness rules run offline on your machine in ~1–2 seconds with no API key.
-- **ONE Unified Visual Studio (`specpulse ui` / `specpulse watch`):**
-  - **Zoom 0: HLD** — Subsystem & file architecture graph with infra containers (`PostgreSQL`, `Redis`, queues, gateways), search focus, violation-edge filtering, and MiniMap.
-  - **Zoom 1: Coupling** — Cross-module dependencies highlighting cycles and controller/route layer skips (`SP-04`).
-  - **Zoom 2: OOP / UML** — Class, interface, enum, and service-object cards with GoF/pattern tags (`Strategy`, `Factory`, `Repository`, `Observer`, `Adapter`, `Singleton`, `GodClass`), module scope filtering, and proposed target UML previews.
-  - **Sequence** — Clean participant lifeline diagrams for HTTP & Socket.IO flows + extracted Prisma enum state machines + exportable SVG and clickable `file:line` hops.
-  - **Prisma ERD** — Interactive database models with field types, index coverage highlights (`0 indexes` filter), clickable foreign-key navigation, and Pan/Zoom canvas view.
-  - **Mermaid Lenses & SVG Templates** — Full-resolution zoomable/pannable Mermaid viewer (with live DSL split editor, copy DSL, SVG export) plus TreeView, Fishbone, Swimlanes, and Wardley views.
-  - **19 WCAG-Checked Developer Themes** — Instant switching across dark, high-contrast, light, and custom skins via the Theme Studio modal.
-- **Git-Native Snapshot History Without Polluting `main`:** Stores `CommitSnapshot` JSON payloads inside an orphan Git ref (`refs/arch/snapshots`) indexed locally by SQLite (`.git/specpulse/index.db`), complete with a commit time-slider and A/B architectural diffing.
-- **MCP Guardrail for AI Coders (`specpulse-mcp`):** Gives Cursor, Claude Code, Antigravity, or other MCP clients compact architectural JSON and fitness verification—saving context tokens instead of having agents blindly grep 100 files.
+### OOP / UML Class Hierarchies & Dependency Injection
+Automatically extracts classes, interfaces, enums, constructor dependency injection (`DI`), inheritance, and GoF/architectural tags (`Repository`, `Strategy`, `Factory`, `Observer`, `Singleton`, `GodClass`) with module scoping so giant codebases stay easy to navigate.
+
+<p align="center">
+  <img src="./docs/screenshots/02-oop-uml-patterns.png" alt="SpecPulse Zoom 2 OOP/UML showing Cal.com conferencing Controller, Services, and Repository pattern" width="100%" />
+</p>
+
+---
+
+### Interactive Sequence Lifelines & Auth/DB Boundary Verification
+Extracts Express routes, NestJS `@Controller` / `@Get` / `@Post` / `@UseGuards` handlers, and Socket.IO listeners into zoomable sequence diagrams with exact clickable `file:line` jumps and 1-click SVG export.
+
+<p align="center">
+  <img src="./docs/screenshots/03-sequence-lifelines.png" alt="SpecPulse Sequence Lifelines for POST /v2/api-keys/refresh with AuthGuard and Prisma boundary" width="100%" />
+</p>
+
+---
+
+### Prisma ERD with Index Coverage & Foreign-Key Focus
+Parses single-repo and monorepo `schema.prisma` files into interactive Pan/Zoom tables, flags `0 idx` tables missing secondary indexes, and highlights clickable foreign-key relationships across large schemas.
+
+<p align="center">
+  <img src="./docs/screenshots/04-prisma-erd.png" alt="SpecPulse Pan/Zoom Prisma ERD across 100 Cal.com database models with 0-index warnings" width="100%" />
+</p>
+
+---
+
+### Zoomable Mermaid Lenses & Live Split DSL Editor
+Every Mermaid diagram renders at crisp native resolution inside a unified pan/zoom viewport with 1-click **Copy DSL**, **Export SVG**, and a live **Edit DSL** split preview—eliminating squished unreadable SVG boxes.
+
+<p align="center">
+  <img src="./docs/screenshots/05-mermaid-lenses.png" alt="SpecPulse Mermaid Lenses rendering OOP Class Diagram beside live Mermaid DSL editor" width="100%" />
+</p>
+
+---
+
+### Ishikawa Root-Cause Breakdown & Filterable Rule Inspector
+Groups all `SP-01`..`SP-06` findings by rule family alongside a filterable sidebar (`ALL` / `FAIL` / `WARN`, rule search, scoped node/class inspector, and 1-click copy for paths and refactor slices).
+
+<p align="center">
+  <img src="./docs/screenshots/06-svg-templates-rules.png" alt="SpecPulse Fishbone root-cause breakdown and filterable SP-01..SP-06 rules sidebar" width="100%" />
+</p>
+
+---
+
+## Theme & Developer UX Studio
+
+SpecPulse decouples styling from navigation with a dedicated **Theme & Developer UX Studio** featuring **19 WCAG-verified presets** (`JubiObito`, `ByteByteGo Dark`, `GitHub Primer Dark/Light`, `Clean Light`, `Catppuccin`, `Sketch Blueprint`, `Tokyo Night`, `Dracula`, `Nord Frost`, `Matrix`, `Lumon`, and more) plus independent toggles for **Grid (`dots` / `lines` / `cross` / `none`)**, **Node Geometry (`rounded` / `sharp` / `sketch`)**, **Typography (`sans` / `mono` / `sketch`)**, and **Async Edge Motion**.
+
+<table>
+  <tr>
+    <td width="50%">
+      <img src="./docs/screenshots/07-theme-studio.png" alt="Theme & Developer UX Studio modal showing 19 presets and grid/shape/font customization controls" width="100%" />
+      <p align="center"><em>19 contrast-tested presets + live canvas customization controls</em></p>
+    </td>
+    <td width="50%">
+      <img src="./docs/screenshots/08-theme-clean-light-uml.png" alt="Studio switched live to Clean Light theme with grid lines showing Teams module UML and Decision Cards" width="100%" />
+      <p align="center"><em>Live <code>Clean Light</code> + <code>lines</code> grid with Decision Tradeoff Cards</em></p>
+    </td>
+  </tr>
+</table>
 
 ---
 
 ## How It Works (0 LLM Tokens)
 
-SpecPulse does **not** call an LLM to generate its graphs, UML cards, sequence diagrams, ERDs, findings, or refactoring plans:
+SpecPulse does **not** call an LLM to generate its graphs, UML cards, sequence flows, ERDs, findings, or slice plans:
 
 ```text
 Your Repo (.js / .ts / schema.prisma / .env / Docker)
    │
    ▼  @specpulse/analyzer (100% deterministic, offline, 0 tokens)
-   ├── ts-morph AST Walker       ──▶ Module import graph, HLD nodes, call edges
-   ├── OOP & Pattern Extractor   ──▶ Classes, interfaces, service-objects, GoF tags
-   ├── Express & Socket Walker   ──▶ Multi-hop HTTP & WebSocket sequence flows
-   ├── Prisma & Infra Parser     ──▶ ERD tables, FKs, indexes, enum state machines
-   └── Fitness & Slice Engine    ──▶ SP-01..SP-06 violations + ranked slices
+   ├── ts-morph AST Walker       ──▶ Module import graph, HLD hubs, path aliases
+   ├── OOP & DI Extractor        ──▶ Classes, interfaces, service-objects, GoF & DI edges
+   ├── Route & Socket Walker     ──▶ Express, NestJS decorator, and Socket.IO lifelines
+   ├── Prisma & Infra Parser     ──▶ Monorepo ERD tables, FKs, indexes, enum state machines
+   └── Fitness & Slice Engine    ──▶ SP-01..SP-06 violations + ranked untangling slices
    │
    ▼  @specpulse/store
    └── Orphan Git Ref (refs/arch/snapshots) + SQLite (.git/specpulse/index.db)
    │
    ├──▶ @specpulse/studio  (Interactive React Flow + ELK + Mermaid web UI)
-   ├──▶ @specpulse/cli     (CI checks & ranked terminal refactor plans)
-   └──▶ @specpulse/mcp     (Optional token-saving bridge for IDE coding agents)
+   ├──▶ @specpulse/cli     (CI gate & ranked terminal refactor plans)
+   └──▶ @specpulse/mcp     (Token-saving JSON bridge for AI coding agents)
 ```
 
-*(Optionally, external AI assistants connected via MCP can read `read_architecture_context`, submit pre-code budgets via `propose_contract`, and validate edits with `verify_architecture_diff` before finishing a task.)*
+*(When you use an AI coding agent via `specpulse-mcp`, the agent queries compact structured snapshots instead of scanning dozens of raw source files—saving LLM tokens while enforcing pre-code budgets and `SP-01`..`SP-06` checks.)*
 
 ---
 
@@ -67,29 +125,29 @@ npm test
 
 *(Requires **Node.js >= 20**; SQLite indexing uses Node's built-in `node:sqlite` module.)*
 
-### 2. Link the CLI & MCP Binaries Globally
+### 2. Link CLI & MCP Binaries Globally
 
 ```bash
 npm link -w @specpulse/cli -w @specpulse/mcp
 ```
 
-### 3. Run on Any JS/TS/Node/Prisma Repository
+### 3. Run on Any JS / TS / Node / Prisma Repository
 
 ```bash
 cd /path/to/your-backend
 
 specpulse init .      # Configure orphan snapshot refspecs + .arch template
-specpulse analyze .   # Parse codebase & save snapshot for HEAD (0 LLM tokens)
+specpulse analyze .   # Parse codebase & save snapshot (0 LLM tokens)
 specpulse plan .      # Print highest-priority untangling slices in terminal
 specpulse check .     # Fail CI/commit on SP-01..SP-06 FAIL violations
 specpulse ui .        # Open SpecPulse Studio at http://localhost:4318
 ```
 
-Use `specpulse watch .` to analyze the working tree continuously while editing and auto-refresh Studio on file changes.
+Use `specpulse watch .` to analyze working-tree changes continuously while editing and auto-refresh Studio in real time.
 
 ### 4. Sync Architecture Snapshots via GitHub
 
-Because snapshot history lives in an orphan Git ref (`refs/arch/snapshots`) rather than your source branches:
+Snapshots are stored inside an orphan Git ref (`refs/arch/snapshots`) so `main` and feature diffs stay 100% clean:
 
 ```bash
 specpulse sync .
@@ -105,9 +163,9 @@ git fetch origin refs/arch/snapshots:refs/arch/snapshots
 | Rule ID | Name | What It Catches Deterministically | Severity |
 | :--- | :--- | :--- | :--- |
 | **`SP-01`** | **Unbounded / N+1 Query** | `findMany` / SQL queries missing `take` / `LIMIT`, or DB calls inside loops (`for`, `.map`) | `FAIL` |
-| **`SP-02`** | **Serial Async Bottleneck** | Independent sequential `await` calls inside handlers that can be parallelized with `Promise.all` | `WARN` |
+| **`SP-02`** | **Serial Async Bottleneck** | Independent sequential `await` calls inside handlers that can run with `Promise.all` | `WARN` |
 | **`SP-03`** | **Missing Auth Guard** | Mutating routes (`POST`/`PUT`/`PATCH`/`DELETE`) missing auth/RBAC middleware or webhook verification | `FAIL` |
-| **`SP-04`** | **Circular / Layer Skip** | Cross-module import cycles or route/controller handlers calling DB models directly | `FAIL` |
+| **`SP-04`** | **Circular / Layer Skip** | Cross-module import cycles or route/controller handlers querying DB models directly | `FAIL` |
 | **`SP-05`** | **File & Function Bloat** | Modules > 300 LOC, functions > 50 LOC, pass-through wrappers, or contract budget breaches | `WARN` / `FAIL` |
 | **`SP-06`** | **Contract Drift** | New modules or edges added without matching `.arch/contract.json` budget approval | `WARN` |
 
@@ -128,10 +186,10 @@ Register `specpulse-mcp` in your editor's MCP configuration:
 ```
 
 Exposed MCP tools:
-- `read_architecture_context` — Returns current modules, OOP classes/patterns, Prisma models, and top complexity hotspots.
-- `plan_refactor_slice` — Returns the next concrete refactoring slice with step-by-step targets and optional proposed UML.
-- `propose_contract` — Writes a pre-code file budget and expected boundaries to `.arch/contract.json`.
-- `verify_architecture_diff` — Runs `SP-01`..`SP-06` verification and fails if blocking regressions are present.
+- `read_architecture_context` — Current modules, OOP classes/patterns, Prisma models, and complexity hotspots.
+- `plan_refactor_slice` — Top ranked refactoring slice with step targets and proposed target UML.
+- `propose_contract` — Saves pre-code architectural boundaries and bloat budget to `.arch/contract.json`.
+- `verify_architecture_diff` — Runs `SP-01`..`SP-06` checks and blocks completion on failing regressions.
 
 ---
 
@@ -139,15 +197,15 @@ Exposed MCP tools:
 
 | Package | Role |
 | :--- | :--- |
-| [`packages/schema`](./packages/schema) | Zod schemas (`CommitSnapshot`, `ContractProposal`) and snapshot diffing |
-| [`packages/store`](./packages/store) | Orphan Git ref persistence (`refs/arch/snapshots`) and SQLite index |
-| [`packages/analyzer`](./packages/analyzer) | Deterministic AST, OOP, sequence, Prisma, infra, and rule engine |
-| [`packages/cli`](./packages/cli) | Command-line workflow + local Studio HTTP server |
+| [`packages/schema`](./packages/schema) | Zod schemas (`CommitSnapshot`, `ContractProposal`) and commit diff engine |
+| [`packages/store`](./packages/store) | Orphan Git ref persistence (`refs/arch/snapshots`) and SQLite read index |
+| [`packages/analyzer`](./packages/analyzer) | Deterministic AST, OOP/DI, sequence, Prisma, infra, and rule evaluator |
+| [`packages/cli`](./packages/cli) | CLI workflow + local Studio HTTP/SSE server |
 | [`packages/mcp`](./packages/mcp) | Model Context Protocol stdio server |
-| [`packages/studio`](./packages/studio) | Interactive Studio web UI (React 19 + React Flow + ELK + Mermaid) |
-| [`presets/`](./presets) | Optional agent rules & diagram reference snippets |
+| [`packages/studio`](./packages/studio) | Interactive Studio UI (React 19 + React Flow + ELK + Mermaid + 19 themes) |
+| [`presets/`](./presets) | Drop-in engineering & anti-bloat rule prompts (`AGENTS.md`) |
 
-Additional design blueprints and reference Mermaid specs are documented in [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) and [specpulse-system-design-mermaid.md](./specpulse-system-design-mermaid.md).
+Additional engineering blueprints are documented in [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.md) and [specpulse-system-design-mermaid.md](./specpulse-system-design-mermaid.md).
 
 ---
 
