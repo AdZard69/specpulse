@@ -1,327 +1,183 @@
-# SpecPulse — Complete System Design (Mermaid HLD & LLD)
+# SpecPulse — Unified System Design & Anti-Bloat Control Plane
 
-> **Purpose:** Blueprint for **SpecPulse**, a local-first, Git-commit-tracked System Design & Architecture Control Plane built to solve the passive "watch AI write spaghetti" problem—continuously upgrading both **your HLD/LLD engineering mastery** and **the quality of your systems**.
+> **Purpose:** Blueprint for **SpecPulse**—a lean, local-first, Git & GitHub commit-tracked System Design Studio and AI Coding Guardrail built to solve passive *"watch AI write bloated spaghetti"* coding and actively train you into a strong HLD/LLD software engineer.
+
+For the full suite of 10 HLD & LLD Mermaid diagrams, see [specpulse-system-design-mermaid.md](file:///home/adzard/system-design-approach-for-vibing/specpulse-system-design-mermaid.md).
+For the concrete monorepo build specification and phased rollout plan, see [IMPLEMENTATION_PLAN.md](file:///home/adzard/system-design-approach-for-vibing/IMPLEMENTATION_PLAN.md).
 
 ---
 
-## 1. HLD — End-to-System Topology & Core Pipelines
+## 1. The Real Problem & Design Philosophy
+
+AI coding agents fail engineers in two connected ways:
+1. **Unbounded code bloat:** AI jumps straight to generating 15 files and 1,000+ lines of wrapper classes, duplicated helpers, and undocumented coupling before any design boundary is agreed on.
+2. **Loss of mental model:** Even when the code runs, you end up reading giant diffs instead of seeing *what architecture emerged*, *which design patterns were used*, *what tradeoffs were made*, and *what changed between commits*.
+
+**SpecPulse fixes both at once** with two tightly coupled pieces:
+- **A Design-First, Anti-Bloat AI Workflow:** AI proposes a compact 60-second contract (HLD impact, LLD classes/patterns, and a bloat budget) *before* coding, then gets verified against real AST/schema parsing and 6 concrete fitness rules on commit.
+- **ONE Unified Visual Web Studio:** One single interactive web app that turns commit snapshots into ByteByteGo-grade HLD boards, UML LLD class/pattern diagrams, Problem → Solution tradeoff cards, and all remaining diagram lenses—with zero tool-juggling.
+
+---
+
+## 2. Why ONE Unified Web Studio (Rejected vs. Chosen Approaches)
+
+| Approach | Verdict | Why |
+| :--- | :--- | :--- |
+| **3 separate tools (HTML + Excalidraw + Mermaid)** | ❌ Rejected | Maintaining 3 synced renderers causes engineering bloat, layout drift, and context-switching overhead. |
+| **Forking / hacking Mermaid internals** | ❌ Rejected | Mermaid is ~15 rigid parsers and D3/dagre/elk SVG renderers. Extending it for ByteByteGo tech logos, UML pattern cards, and code jumps traps you in SVG plumbing. |
+| **Ad-hoc "ask AI to generate raw HTML per feature"** | ❌ Rejected | Burns tokens reinventing layouts, produces inconsistent 1,500-line HTML blobs, hallucinates architecture instead of reading code, and has no commit time-travel. |
+| **ONE Unified Web App + Hybrid Dual-Renderer** | ✅ **Chosen** | AI and deterministic code parsers write one tiny, canonical JSON snapshot per commit. **One web app** renders core HLD/LLD at ByteByteGo/UML quality and styles Mermaid/SVG templates for everything else. |
+
+---
+
+## 3. Visual Design System
+
+The unified web app uses one design system with three switchable skins (**ByteByteGo Dark**, **Clean Light**, and **Sketch Mode** via `rough.js` + hand-drawn typography for protocol/mental-model notes):
+
+1. **ByteByteGo-Style HLD Canvas:** Dashed group containers (`Frontend`, `Backend`, `Data`, `Async/Queues`), bundled real SVG tech logos (`simple-icons` + `devicon` + cloud icon pack + generic fallback), colored directional edges, and numbered step badges (`1 → 2 → 3`).
+2. **Crisp UML LLD & Pattern Cards:** Class/interface/enum boxes (`I` / `C` / `E` badges, visibility markers, typed fields, methods, multiplicities) tagged directly with the GoF or architectural pattern they implement (`Strategy`, `State`, `Observer`, `Repository`, `Outbox`).
+3. **Commit "Problem → Solution" Tradeoff Cards:** ByteByteGo cheatsheet-style cards generated per commit showing *why* a change was made (e.g., *"Added Redis Cache-Aside to cut read latency"*), the tradeoff introduced, and click-to-jump `file:line` links.
+
+---
+
+## 4. High-Level Architecture Overview
 
 ```mermaid
 flowchart TB
     subgraph Repo["Repository Truth Sources"]
         AST["AST & Imports (ts-morph / tree-sitter)"]
         Schema["DB Schemas & Migrations (Prisma / SQL)"]
-        Config["Infra & Config (.env.example, Docker, Render, Vercel)"]
-        Git["Git History (commits, diffs, branches)"]
-        Metrics["Benchmarks & Scans (p50/p95/p99, Snyk, CI)"]
+        Config["Infra & Config (.env.example, Docker, CI)"]
+        Git["Git & GitHub History (commits, diffs, PRs)"]
     end
 
-    subgraph Engine["SpecPulse Local Engine (CLI + Hook + MCP)"]
-        Stage1["Stage 1: Deterministic Extractor (100% code-grounded)"]
-        Stage2["Stage 2: Diff-Scoped AI Enricher (intent & failure modes)"]
-        IR["Canonical Architecture IR (typed graph + invariants)"]
-        Fitness["Architecture Fitness Linter (N+1, fail-open, RBAC, cycles)"]
-        Store["Snapshot Store (refs/arch/snapshots + local SQLite)"]
+    subgraph Engine["SpecPulse Engine (CLI + Watcher + Hook + MCP)"]
+        Gate["Pre-Code 60s Contract & Bloat Budget"]
+        Stage1["Stage 1: Deterministic Extractor (code-grounded)"]
+        Stage2["Stage 2: Diff-Scoped AI Learning Enricher"]
+        Fitness["6 Architecture & Anti-Bloat Rules (SP-01..SP-06)"]
+        Store["Commit Store (Orphan Git Ref + SQLite + GitHub Sync)"]
     end
 
-    subgraph Projections["3 Synced Visual Renderers"]
-        HTML["Interactive HTML Canvas (React Flow + ELK.js + SVG Tech Logos)"]
-        Excal["Excalidraw Contract Board (2-way .excalidraw sync)"]
-        Mmd["Smart Mermaid Generator (on-demand lens view)"]
-    end
-
-    subgraph Engineer["Active Engineer Feedback Loop"]
-        PreGate["Pre-Code Contract -> AI Prompt & MCP Guardrail"]
-        Slider["Git Commit Time-Slider (Added / Modified / Removed Diff)"]
-        Coach["Commit-Scoped HLD/LLD Interrogation Drills"]
+    subgraph Studio["ONE Unified Web Studio (Single Cockpit)"]
+        Custom["Custom Interactive Canvas (React Flow + ELK + SVG Logos)"]
+        Mermaid["Embedded Themed Mermaid + SVG Post-Processor"]
+        Templates["Lightweight React/SVG Templates (Swimlanes, Fishbone, Wardley)"]
+        Slider["Git & GitHub Commit Time-Slider + Socratic Drills"]
     end
 
     AST --> Stage1
     Schema --> Stage1
     Config --> Stage1
     Git --> Stage1
-    Metrics --> Stage1
 
+    Gate -. "MCP contract check" .-> AST
     Stage1 --> Stage2
-    Stage2 --> IR
-    IR --> Fitness
-    IR --> Store
+    Stage2 --> Fitness
     Fitness --> Store
 
-    Store --> HTML
-    Store --> Excal
-    Store --> Mmd
-
-    Excal --> PreGate
-    PreGate -. "MCP tools & invariants" .-> AST
+    Store --> Custom
+    Store --> Mermaid
+    Store --> Templates
     Store --> Slider
-    Fitness --> Coach
 ```
 
 ---
 
-## 2. LLD — Auto-Update Pipeline & Git Commit Time-Travel
+## 5. Anti-Bloat AI Workflow & Learning Loop
 
-```mermaid
-sequenceDiagram
-    autonumber
-    actor Dev as Engineer / AI Coder
-    participant Hook as post-commit Hook / Watcher
-    participant Parse as Stage 1 Deterministic AST & Schema
-    participant DiffAI as Stage 2 Diff Summarizer
-    participant Lint as Fitness Linter
-    participant GitArch as refs/arch/snapshots (Orphan Git Ref)
-    participant Cockpit as HTML + Excalidraw Cockpit
+1. **Pre-Code 60-Second Contract (`specpulse-mcp` / Agent Rule):**
+   Before editing files, the AI agent reads the current architecture snapshot and proposes:
+   - Affected HLD nodes/edges
+   - Planned LLD classes/interfaces and named design patterns
+   - A **bloat budget** (max new files, target module boundary, max function/file size)
+2. **Live Working-Tree Preview (During Coding):**
+   A debounced file watcher updates a transient `working-tree` preview in the Studio while code is edited—gracefully keeping the last valid AST parse if a file has temporary syntax errors mid-edit.
+3. **Post-Commit Verification & Story (`git commit`):**
+   - Stage 1 parses only changed files + schemas deterministically.
+   - The 6 Fitness Rules check the diff for anti-patterns and bloat.
+   - Stage 2 sends only `git diff` + the changed subgraph to an LLM (configurable API or local Ollama fallback; runs offline without Stage 2 if no key is set) to produce a **Problem → Solution card**, tradeoff summary, and **2–3 commit-scoped Socratic drill questions**.
+4. **Active Mastery Over Passive Reading:**
+   Every node/class in the Studio exposes: *Pattern used*, *Why over alternatives*, *What breaks at 10x traffic*, and *Click to open `file:line`*.
 
-    Dev->>Hook: git commit -m "fix(scale): index lookup + parallelize detail"
-    Hook->>Parse: Inspect changed files, Prisma schema, Express/Next routes
-    Parse-->>Hook: Verified nodes, SQL tables, middlewares, dependencies
-    Hook->>DiffAI: Send git diff + changed subgraph only (low token cost)
-    DiffAI-->>Hook: Flow annotations, tradeoff notes, 2-3 drill questions
-    Hook->>Lint: Run AST/schema rules (unbounded query, serial await, fail-open)
-    Lint-->>Hook: FitnessFinding[] (PASS / WARN / FAIL per node & edge)
-    Hook->>GitArch: Write snapshot JSON indexed by Commit SHA + Metrics delta
-    Dev->>Cockpit: Drag Commit Time-Slider (Commit A -> Commit B)
-    Cockpit->>GitArch: Fetch Snapshot(A) and Snapshot(B)
-    Cockpit-->>Dev: Highlight Green added, Amber modified, Red removed + p95 delta
+---
+
+## 6. Canonical Snapshot & Contract Schema (`CommitSnapshot`)
+
+Both AI pre-code contracts and post-commit code extractors speak one minimal JSON schema (`.arch/schema.json`):
+
+```ts
+export interface CommitSnapshot {
+  commitSha: string;          // "working-tree" during live edit, or 40-char SHA
+  parentSha: string | null;
+  branch: string;
+  githubUrl?: string;         // e.g. https://github.com/org/repo/commit/<sha>
+  timestamp: string;
+  summary: {
+    intent: string;
+    complexityDelta: number;  // +/- files, LOC, cyclomatic complexity vs parent
+  };
+  nodes: ArchNode[];          // HLD containers/services/stores with iconSlug & group
+  edges: ArchEdge[];          // Protocol, authGuard, stepNumber, isAsync, criticalPath
+  classes: ClassEntity[];     // UML classes/interfaces/enums, patternTag, fields, methods
+  decisions: DesignDecision[];// Problem -> Solution tradeoff card for this commit
+  findings: FitnessFinding[]; // SP-01..SP-06 PASS / WARN / FAIL with file:line
+  drills: DrillQuestion[];    // 2-3 commit-scoped HLD/LLD questions
+  lenses: MermaidLens[];      // Embedded Mermaid / template lens specs keyed to this commit
+}
 ```
 
 ---
 
-## 3. LLD — Multi-Zoom Visual Router (HLD ↔ LLD + Logos + Excalidraw + Mermaid)
+## 7. The 6 Concrete Architecture & Anti-Bloat Fitness Rules
 
-```mermaid
-flowchart LR
-    IR["Canonical Snapshot JSON (Commit SHA)"] --> Router["Lens & Zoom Selector"]
-
-    Router --> Z0["Zoom 0: System HLD Canvas"]
-    Router --> Z1["Zoom 1: Container & Module Map"]
-    Router --> Z2["Zoom 2: Endpoint & DB LLD"]
-
-    subgraph Icons["ByteByteGo-Style SVG Icon Nodes"]
-        Z0 --> I1["Users / DNS / Cloudflare / LB"]
-        Z0 --> I2["Next.js Web / Vite Admin / API / Workers"]
-        Z0 --> I3["PostgreSQL / Redis / S3 / Queue / QPay"]
-    end
-
-    Z1 --> ModGraph["Domain Coupling Graph + Middleware Chain + Socket Rooms"]
-    Z2 --> CodeBind["Exact Sequence Flow + Prisma Tables + File:Line Links + Benchmark p95"]
-
-    IR --> Out1["Interactive React Flow HTML UI"]
-    IR --> Out2["Excalidraw JSON (.excalidraw)"]
-    IR --> Out3["Mermaid Markdown (Sequence / ERD / State / Flowchart)"]
-```
+| Rule ID | Name | What It Catches (Deterministic AST / Schema Check) | Severity |
+| :--- | :--- | :--- | :--- |
+| **`SP-01`** | **Unbounded / N+1 Query** | `findMany` / `SELECT` without `take`/`LIMIT`/pagination, or DB queries inside loops (`for`/`map`) | `FAIL` |
+| **`SP-02`** | **Serial Async Bottleneck** | Multiple independent `await` calls inside a request handler that can run via `Promise.all` | `WARN` |
+| **`SP-03`** | **Fail-Open / Missing Auth Guard** | Mutating/private route missing auth/RBAC middleware, or permissive fallback (`catch` returning `allow: true`) | `FAIL` |
+| **`SP-04`** | **Circular Module Coupling** | Import cycle across domain modules or direct cross-layer skip (e.g., UI/Route calling DB model bypassing service/repository) | `FAIL` |
+| **`SP-05`** | **Code & File Bloat Breach** | File > 300 LOC, function > 50 LOC, pass-through wrapper class/file with zero logic, or exceeding pre-code contract file budget | `WARN` / `FAIL` |
+| **`SP-06`** | **Contract Drift** | Commit introduces an external service, DB table, queue, or edge not declared in the approved pre-code design contract | `WARN` |
 
 ---
 
-## 4. LLD — Core Domain Model & Plugin Architecture
+## 8. Auto-Update & Local + GitHub Commit Tracking
 
-```mermaid
-classDiagram
-    class CommitSnapshot {
-        +string commitSha
-        +string parentSha
-        +string timestamp
-        +string branch
-        +List~ArchNode~ nodes
-        +List~ArchEdge~ edges
-        +List~FitnessFinding~ findings
-        +List~DrillQuestion~ drills
-        +BenchmarkSummary metrics
-    }
-
-    class ArchNode {
-        +string id
-        +string kind
-        +string iconSlug
-        +string label
-        +string layer
-        +string filePath
-        +number lineStart
-        +string healthStatus
-    }
-
-    class ArchEdge {
-        +string id
-        +string fromId
-        +string toId
-        +string protocol
-        +string authGuard
-        +boolean isAsync
-        +boolean isCriticalPath
-    }
-
-    class FitnessFinding {
-        +string ruleId
-        +string severity
-        +string nodeId
-        +string message
-        +string fixHint
-    }
-
-    class ExtractorPlugin {
-        <<interface>>
-        +string name
-        +detect(repoRoot) boolean
-        +extract(repoRoot, changedFiles) PartialGraph
-    }
-
-    class RendererPlugin {
-        <<interface>>
-        +string format
-        +render(snapshot, diffTarget) string
-    }
-
-    CommitSnapshot "1" *-- "many" ArchNode
-    CommitSnapshot "1" *-- "many" ArchEdge
-    CommitSnapshot "1" *-- "many" FitnessFinding
-    ExtractorPlugin ..> CommitSnapshot : produces
-    RendererPlugin ..> CommitSnapshot : projects
-```
+- **Zero Pollution on `main`:** Verified commit snapshots are stored in a true orphan Git ref (`refs/arch/snapshots`) plus a fast local SQLite read index (`.git/specpulse/index.db`). Feature and `main` diffs stay 100% clean.
+- **GitHub Sync & Panel Integration:** Because orphan refs are not pushed by default, SpecPulse configures a lightweight push/fetch refspec (and optional GitHub Action workflow):
+  - `git push origin refs/arch/snapshots:refs/arch/snapshots`
+  - `git fetch origin refs/arch/snapshots:refs/arch/snapshots`
+- **Commit Time-Slider Panel:** Select any local or fetched GitHub commit (`Commit A` → `Commit B`) in the sidebar to inspect **Green (added)**, **Amber (modified)**, **Red (removed)** architecture diffs, complexity deltas, and direct links to the GitHub commit/PR.
 
 ---
 
-## 5. LLD — Local Persistence Entity Relationship Diagram (ERD)
+## 9. Unified 34-Diagram Coverage Strategy
 
-```mermaid
-erDiagram
-    REPOSITORY ||--o{ COMMIT_SNAPSHOT : tracks
-    COMMIT_SNAPSHOT ||--o{ ARCH_NODE : contains
-    COMMIT_SNAPSHOT ||--o{ ARCH_EDGE : links
-    COMMIT_SNAPSHOT ||--o{ FITNESS_FINDING : flags
-    COMMIT_SNAPSHOT ||--o| BENCHMARK_SAMPLE : attaches
-    COMMIT_SNAPSHOT ||--o{ DRILL_CHALLENGE : generates
-    ARCH_NODE ||--o{ ARCH_EDGE : source_or_target
-    ARCH_NODE ||--o{ FITNESS_FINDING : violated_at
+Rather than building 34 layout engines or compromising core HLD/LLD beauty, the **single Unified Web Studio** routes every diagram type across 3 rendering tiers:
 
-    REPOSITORY {
-        string id PK
-        string name
-        string rootPath
-        string defaultBranch
-    }
+| Tier | Rendering Engine (Inside One Web App) | Diagrams Covered |
+| :--- | :--- | :--- |
+| **Tier 1: Custom Interactive Canvas** | React Flow + ELK.js + Bundled Tech SVG Logos + Code-Jump Links | **Architecture Diagram** (ByteByteGo HLD), **Class Diagram** (UML + GoF Patterns), **Entity Relationship Diagram (ERD)**, **Sequence Diagram** (Logo Actors + Latency), **Block Diagram**, **C4 Diagram** (mapped to Zoom 0/1/2), **Agentflow** |
+| **Tier 2: Embedded Themed Mermaid + SVG Post-Processor** | Mermaid Engine wrapped in ByteByteGo Dark / Light / Sketch CSS + SVG Icon Injector | **Flowchart**, **State Diagram**, **Packet Diagram**, **Requirement Diagram**, **ZenUML**, **GitGraph**, **Gantt Chart**, **Kanban Diagram**, **Timeline**, **Pie Chart**, **Quadrant Chart**, **Radar Chart**, **Sankey Diagram**, **Treemap**, **XY Chart**, **Mindmap**, **User Journey** |
+| **Tier 3: Lightweight React/SVG Templates** | Small dedicated React/SVG components sharing the same theme tokens | **Event Modeling**, **Swimlanes Diagram** (CI/CD pipeline), **Use Case Diagram**, **JSON & YAML Diagram**, **TreeView** (Repo/AST explorer), **Venn Diagram**, **Cynefin Framework**, **Ishikawa (Fishbone) Diagram**, **Railroad Diagram**, **Wardley Map** |
 
-    COMMIT_SNAPSHOT {
-        string sha PK
-        string repoId FK
-        string parentSha
-        datetime committedAt
-        int nodeCount
-        int errorCount
-    }
-
-    FITNESS_FINDING {
-        string id PK
-        string commitSha FK
-        string ruleId
-        string severity
-        string filePath
-        int lineNumber
-    }
-
-    DRILL_CHALLENGE {
-        string id PK
-        string commitSha FK
-        string topicTag
-        string prompt
-        boolean solved
-    }
-```
+*Total coverage: **34 / 34** diagram types inside one unified panel, keeping custom engineering effort strictly focused on the high-leverage Tier 1 views.*
 
 ---
 
-## 6. LLD — Pre-Code Contract & Anti-Autopilot Lifecycle
+## 10. Lean Phased Build Roadmap
 
-```mermaid
-stateDiagram-v2
-    [*] --> DraftInExcalidraw: Sketch HLD/LLD & Invariants
-    DraftInExcalidraw --> ContractExported: Export Spec + Constraints to AI / MCP
-    ContractExported --> CodeInProgress: AI / Engineer writes code
-    CodeInProgress --> ExtractedOnCommit: post-commit triggers AST + Schema parse
+- **Phase 1 — Unified Studio + AI Contract Discipline (Ship First):**
+  - Define `CommitSnapshot` JSON schema (`packages/schema`) + Agent Design-First kit (`presets/agents/`).
+  - Build the single React Web Studio (`packages/studio`: ByteByteGo HLD canvas, UML Class/Pattern view, Commit Time-Slider, Problem→Solution cards, and Embedded Themed Mermaid + SVG template tabs).
+  - Validate with snapshots from real JS/TS codebases (e.g., Express + Prisma + Socket.IO + Payment Gateways).
+- **Phase 2 — Ground Truth in Code (Zero Hallucination):**
+  - Implement Stage 1 deterministic extractor (`ts-morph` with `allowJs: true` supporting **both JS ESM and TypeScript**, plus Prisma DMMF/SQL & Express/Socket walkers).
+  - Enforce all 6 fitness rules (`SP-01..SP-06`) via CLI/Git hooks + add debounced live working-tree preview + `refs/arch/snapshots` & SQLite storage.
+  - Add Stage 2 diff-scoped LLM learning enricher (optional API / local model + offline fallback).
+- **Phase 3 — Active Guardrails & Multi-Machine GitHub Sync:**
+  - Expose `specpulse-mcp` (`read_architecture_context`, `propose_contract`, `verify_architecture_diff`) so AI coders cannot finish a task with red fitness violations.
+  - Add automated GitHub Action PR checks + `refs/arch/snapshots` sync + full 34/34 Tier 3 template polish.
 
-    ExtractedOnCommit --> FitnessCheck: Run Architecture Linter & Contract Diff
-    FitnessCheck --> BlockedRed: Violations (N+1, Fail-Open, Missing Auth, Contract Drift)
-    BlockedRed --> CodeInProgress: AI / Engineer fixes highlighted node
-
-    FitnessCheck --> VerifiedGreen: All Invariants & Boundaries Clean
-    VerifiedGreen --> DrillPrompted: Present 2-3 Commit HLD/LLD Tradeoff Drills
-    DrillPrompted --> [*]
-```
-
----
-
-## 7. Git Time-Travel Storage Without Polluting `main`
-
-> Notice how snapshots live on a dedicated `arch/snapshots` history line linked by commit SHA metadata, keeping `main` diffs clean.
-
-```mermaid
-gitGraph
-    commit id: "init-app"
-    branch feat-free-launch
-    checkout feat-free-launch
-    commit id: "payments-policy-gate"
-    commit id: "listing-limit-helper"
-    checkout main
-    merge feat-free-launch id: "73b2e52"
-    branch arch-snapshots
-    checkout arch-snapshots
-    commit id: "snap-payments-gate"
-    commit id: "snap-73b2e52"
-```
-
----
-
-## 8. AI Coding Agent Guardrail Flow (`specpulse-mcp`)
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor You as Engineer
-    participant AI as Coding Agent (Antigravity / Claude Code)
-    participant MCP as specpulse-mcp
-    participant Repo as Target Codebase
-
-    You->>AI: "Implement feature X matching my Excalidraw contract"
-    AI->>MCP: read_contract() + get_module_graph()
-    MCP-->>AI: Allowed module boundaries, required auth middleware, p95 target
-    AI->>Repo: Edit routes, services, and schema
-    AI->>MCP: verify_architecture_diff()
-    alt Fails fitness rule (e.g. unbounded findMany or fail-open setting)
-        MCP-->>AI: Reject with exact rule, file:line, and required invariant
-        AI->>Repo: Refactor before reporting completion
-    else Clean architecture diff
-        MCP-->>AI: Pass + generate commit drill card for Engineer
-    end
-```
-
----
-
-## 9. Scope Prioritization — What to Build First (Phase 1 to Phase 3)
-
-```mermaid
-quadrantChart
-    title SpecPulse Feature Prioritization (Impact vs Build Effort)
-    x-axis Low Build Effort --> High Build Effort
-    y-axis Lower Impact --> Highest Engineering Impact
-    quadrant-1 Strategic Power Features
-    quadrant-2 Quick High-Impact Wins (Build MVP First)
-    quadrant-3 Defer / Skip
-    quadrant-4 Nice-to-Have Polish
-    "AST + Prisma Deterministic Parser": [0.28, 0.90]
-    "React Flow + SVG Logos HLD/LLD": [0.35, 0.88]
-    "Git Commit Slider & Diff": [0.42, 0.85]
-    "6 Architecture Fitness Rules": [0.40, 0.92]
-    "On-Demand Mermaid Exporter": [0.20, 0.72]
-    "Excalidraw 2-Way Board": [0.60, 0.80]
-    "MCP Guardrail Server": [0.55, 0.88]
-    "Commit Socratic Drill Coach": [0.48, 0.82]
-    "34 Exotic Chart Auto-Generators": [0.85, 0.30]
-```
-
----
-
-## 10. Lens Trigger Matrix (When Each Diagram Type Appears)
-
-- **Always Active (Core Cockpit):** `Architecture Icon Canvas (HLD)`, `Sequence Diagram`, `Entity Relationship Diagram (ERD)`, `State Diagram`, `Commit Diff Slider`
-- **Triggered on Backend / Scale Changes:** `XY Latency Chart (p50/p95/p99)`, `Block / Packet Flow (CDN -> WAF -> API -> DB)`, `Fitness Heatmap`
-- **Triggered on Bugs / Planning / Strategy:** `Ishikawa (Fishbone) Root-Cause`, `Wardley Map (Build vs Buy)`, `Quadrant Chart`, `Requirement Traceability`, `User Journey`
+See [IMPLEMENTATION_PLAN.md](file:///home/adzard/system-design-approach-for-vibing/IMPLEMENTATION_PLAN.md) for exact package structure, dependencies, verification targets, and rollout steps.
