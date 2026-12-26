@@ -2,7 +2,24 @@
   "name": "specpulse",
   "version": "0.1.0",
   "private": true,
-  "description": "Local-first & Git-tracked System Design Control Plane, OOP/LLD Visualizer, and Anti-Bloat Guardrail",
+  "license": "MIT",
+  "description": "Local-first, zero-token deterministic System Design Control Plane, OOP/LLD Visualizer, and Anti-Bloat Guardrail",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AdZard69/specpulse.git"
+  },
+  "keywords": [
+    "architecture",
+    "system-design",
+    "lld",
+    "hld",
+    "uml",
+    "static-analysis",
+    "mcp",
+    "mermaid",
+    "prisma",
+    "typescript"
+  ],
   "type": "module",
   "workspaces": [
     "packages/*"

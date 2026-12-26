@@ -1,6 +1,6 @@
 # SpecPulse — Complete System Design Diagrams (HLD & LLD)
 
-> **Blueprint Companion:** Visual HLD & LLD diagrams for **SpecPulse**—a unified, anti-bloat, local-first & GitHub-synced System Design Control Plane. See [README.md](file:///home/adzard/system-design-approach-for-vibing/README.md) for full specifications, the `CommitSnapshot` schema, the 6 concrete fitness rules (`SP-01..SP-06`), and the 34-diagram coverage matrix.
+> **Blueprint Companion:** Visual HLD & LLD diagrams for **SpecPulse**—a unified, anti-bloat, local-first & GitHub-synced System Design Control Plane. See [README.md](./README.md) for full specifications, the `CommitSnapshot` schema, the 6 concrete fitness rules (`SP-01..SP-06`), and the 34-diagram coverage matrix.
 
 ---
 
