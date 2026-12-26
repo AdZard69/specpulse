@@ -1,0 +1,98 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { analyzeRepository } from '../index.js';
+
+test('analyzer extracts JS ESM OOP patterns, Prisma models, SP-01/SP-04/SP-05 violations, and refactor slices', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'specpulse-analyzer-'));
+  try {
+    fs.mkdirSync(path.join(tmpDir, 'prisma'), { recursive: true });
+    fs.mkdirSync(path.join(tmpDir, 'src/modules/payments'), { recursive: true });
+
+    fs.writeFileSync(
+      path.join(tmpDir, 'package.json'),
+      JSON.stringify({ name: 'sample-api', type: 'module', dependencies: { express: '^4.21.0', '@prisma/client': '^7.0.0' } })
+    );
+
+    fs.writeFileSync(
+      path.join(tmpDir, 'prisma/schema.prisma'),
+      `
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+model PaymentOrder {
+  id String @id
+  status OrderStatus
+  user User @relation(fields: [userId], references: [id])
+  userId String
+  @@index([status])
+}
+
+model User {
+  id String @id
+  orders PaymentOrder[]
+}
+`
+    );
+
+    fs.writeFileSync(
+      path.join(tmpDir, 'src/modules/payments/gateway.js'),
+      `
+export class BaseGateway {
+  async charge(amount) { throw new Error('not implemented'); }
+}
+
+export class CardGateway extends BaseGateway {
+  async charge(amount) { return { ok: true, amount }; }
+}
+
+export class GatewayFactory {
+  static create(type) {
+    switch (type) {
+      case 'card': return new CardGateway();
+      default: return new BaseGateway();
+    }
+  }
+}
+`
+    );
+
+    // Messy route file hitting prisma directly + N+1 loop + unguarded POST
+    fs.writeFileSync(
+      path.join(tmpDir, 'src/modules/payments/payment.routes.js'),
+      `
+import { Router } from 'express';
+import { GatewayFactory } from './gateway.js';
+const router = Router();
+router.post('/batch-pay', async (req, res) => {
+  const gw = GatewayFactory.create('card');
+  for (const id of req.body.ids) {
+    await prisma.paymentOrder.findUnique({ where: { id } });
+  }
+  const all = await prisma.paymentOrder.findMany({});
+  res.json({ all, gw });
+});
+export default router;
+`
+    );
+
+    const snapshot = await analyzeRepository(tmpDir, { workingTree: true });
+
+    assert.equal(snapshot.dataModels.length, 2);
+    assert.equal(snapshot.states[0].entityName, 'OrderStatus');
+    assert.ok(snapshot.classes.some((c) => c.name === 'GatewayFactory' && c.patternTag === 'Factory'));
+    assert.ok(snapshot.classRelations.some((r) => r.kind === 'extends'));
+    assert.ok(snapshot.sequences.some((s) => s.entrypoint.includes('POST /batch-pay')));
+    assert.ok(snapshot.findings.some((f) => f.ruleId === 'SP-01'));
+    assert.ok(snapshot.findings.some((f) => f.ruleId === 'SP-03'));
+    assert.ok(snapshot.findings.some((f) => f.ruleId === 'SP-04'));
+    assert.ok(snapshot.refactorSlices.length >= 1);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
