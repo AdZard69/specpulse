@@ -53,15 +53,7 @@ const UmlClassCard: React.FC<NodeProps> = ({ data }) => {
       }}
     >
       <Handle type="target" position={Position.Top} style={{ background: 'var(--violet)' }} />
-      <div
-        style={{
-          padding: '7px 10px',
-          borderBottom: '1px solid var(--border)',
-          background: 'var(--panel-2)',
-          borderTopLeftRadius: 7,
-          borderTopRightRadius: 7
-        }}
-      >
+      <div style={{ padding: '7px 10px', borderBottom: '1px solid var(--border)', background: 'var(--panel-2)', borderTopLeftRadius: 7, borderTopRightRadius: 7 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 700, fontFamily: 'var(--font-ui)', fontSize: 12.5 }}>
             <span
@@ -80,9 +72,7 @@ const UmlClassCard: React.FC<NodeProps> = ({ data }) => {
             </span>
             <span>{entity.name}</span>
           </div>
-          {entity.patternTag ? (
-            <span className={`pill ${isGod ? 'pill-fail' : 'pill-violet'}`}>{entity.patternTag}</span>
-          ) : null}
+          {entity.patternTag ? <span className={`pill ${isGod ? 'pill-fail' : 'pill-violet'}`}>{entity.patternTag}</span> : null}
         </div>
         <div style={{ fontSize: 10, color: 'var(--muted)', marginTop: 3 }}>
           {entity.filePath}:{entity.lineStart} ({entity.loc} LOC)
@@ -105,22 +95,12 @@ const UmlClassCard: React.FC<NodeProps> = ({ data }) => {
           <div style={{ color: 'var(--muted)' }}>// no methods</div>
         ) : (
           entity.methods.slice(0, 7).map((m, i) => (
-            <div
-              key={i}
-              style={{
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                color: m.loc > 50 ? 'var(--amber)' : 'var(--text)'
-              }}
-            >
+            <div key={i} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: m.loc > 50 ? 'var(--amber)' : 'var(--text)' }}>
               <span style={{ color: 'var(--green)' }}>{m.visibility}</span> {m.name}({m.params})
             </div>
           ))
         )}
-        {entity.methods.length > 7 ? (
-          <div style={{ color: 'var(--muted)', marginTop: 2 }}>+{entity.methods.length - 7} more methods</div>
-        ) : null}
+        {entity.methods.length > 7 ? <div style={{ color: 'var(--muted)', marginTop: 2 }}>+{entity.methods.length - 7} more methods</div> : null}
       </div>
       <Handle type="source" position={Position.Bottom} style={{ background: 'var(--violet)' }} />
     </div>
@@ -141,12 +121,29 @@ export const UmlCanvas: React.FC<{
     [snapshot]
   );
   const [showProposed, setShowProposed] = useState(false);
+  const [classQuery, setClassQuery] = useState('');
+  const [patternFilter, setPatternFilter] = useState<'all' | 'patterns' | 'god'>('all');
   const [flowNodes, setFlowNodes, onNodesChange] = useNodesState<Node>([]);
   const [flowEdges, setFlowEdges, onEdgesChange] = useEdgesState<Edge>([]);
 
-  const activeClasses: ClassEntity[] = showProposed && targetPreview ? targetPreview.classes : snapshot.classes;
-  const activeRelations: ClassRelation[] =
-    showProposed && targetPreview ? targetPreview.relations : snapshot.classRelations;
+  const { activeClasses, activeRelations } = useMemo(() => {
+    const rawClasses: ClassEntity[] = showProposed && targetPreview ? targetPreview.classes : snapshot.classes;
+    const rawRelations: ClassRelation[] = showProposed && targetPreview ? targetPreview.relations : snapshot.classRelations;
+
+    const q = classQuery.trim().toLowerCase();
+    const filtered = rawClasses.filter((c) => {
+      if (patternFilter === 'patterns' && (!c.patternTag || c.patternTag === 'GodClass')) return false;
+      if (patternFilter === 'god' && c.patternTag !== 'GodClass' && c.loc <= 300) return false;
+      if (q && !`${c.name} ${c.moduleGroup} ${c.filePath} ${c.patternTag ?? ''}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    const ids = new Set(filtered.map((c) => c.id));
+    return {
+      activeClasses: filtered,
+      activeRelations: rawRelations.filter((r) => ids.has(r.fromClassId) && ids.has(r.toClassId))
+    };
+  }, [snapshot, targetPreview, showProposed, classQuery, patternFilter]);
 
   useEffect(() => {
     let active = true;
@@ -204,24 +201,46 @@ export const UmlCanvas: React.FC<{
   }, [activeClasses, activeRelations, diff, showProposed, theme, onSelectClass, setFlowNodes, setFlowEdges]);
 
   const bgVariant =
-    gridStyle === 'lines'
-      ? BackgroundVariant.Lines
-      : gridStyle === 'cross'
-        ? BackgroundVariant.Cross
-        : BackgroundVariant.Dots;
+    gridStyle === 'lines' ? BackgroundVariant.Lines : gridStyle === 'cross' ? BackgroundVariant.Cross : BackgroundVariant.Dots;
 
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-      {targetPreview ? (
-        <div style={{ position: 'absolute', top: 12, left: 12, zIndex: 10, display: 'flex', gap: 8 }}>
-          <button className={`btn ${!showProposed ? 'active' : ''}`} onClick={() => setShowProposed(false)}>
-            Current OOP/LLD ({snapshot.classes.length})
+      <div style={{ position: 'absolute', top: 12, left: 12, right: 260, zIndex: 10, display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+        <input
+          type="text"
+          placeholder="Search class / pattern..."
+          value={classQuery}
+          onChange={(e) => setClassQuery(e.target.value)}
+          style={{
+            width: 170,
+            background: 'var(--panel)',
+            color: 'var(--text)',
+            border: '1px solid var(--border)',
+            borderRadius: 8,
+            padding: '5px 9px',
+            fontSize: 12
+          }}
+        />
+        {([
+          ['all', `All (${snapshot.classes.length})`],
+          ['patterns', 'Patterns'],
+          ['god', 'GodClasses']
+        ] as const).map(([f, label]) => (
+          <button key={f} className={`btn ${patternFilter === f ? 'active' : ''}`} onClick={() => setPatternFilter(f)}>
+            {label}
           </button>
-          <button className={`btn ${showProposed ? 'active' : ''}`} onClick={() => setShowProposed(true)}>
-            Proposed Target UML Preview ({targetPreview.classes.length})
-          </button>
-        </div>
-      ) : null}
+        ))}
+        {targetPreview ? (
+          <>
+            <button className={`btn ${!showProposed ? 'active' : ''}`} onClick={() => setShowProposed(false)}>
+              Current
+            </button>
+            <button className={`btn ${showProposed ? 'active' : ''}`} onClick={() => setShowProposed(true)}>
+              Target UML ({targetPreview.classes.length})
+            </button>
+          </>
+        ) : null}
+      </div>
       <ReactFlow
         nodes={flowNodes}
         edges={flowEdges}
