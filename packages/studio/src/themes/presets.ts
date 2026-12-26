@@ -6,13 +6,13 @@ export const STUDIO_THEMES: StudioTheme[] = [
     name: 'JubiObito',
     tagline: 'Obsidian void, glacier silver & Rinnegan violet',
     category: 'signature',
-    mermaidTheme: 'dark',
+    mermaidTheme: 'base',
     mermaidLook: 'classic',
     tokens: {
-      bg: '#050709', bgGrid: 'rgba(168, 203, 224, 0.065)', panel: '#0b0f14', panel2: '#121923',
-      border: 'rgba(168, 203, 224, 0.22)', borderDashed: 'rgba(159, 208, 240, 0.45)',
-      text: '#e9f1f7', muted: '#8a9bb0', accent: '#9fd0f0', violet: '#b69ef5',
-      green: '#5eead4', amber: '#facc15', red: '#f43f5e'
+      bg: '#06090e', bgGrid: 'rgba(168, 203, 224, 0.08)', panel: '#0d1219', panel2: '#151d28',
+      border: '#2a3748', borderDashed: '#6fa4c7',
+      text: '#edf3f8', muted: '#9db1c7', accent: '#9fd0f0', violet: '#c4b0ff',
+      green: '#5eead4', amber: '#fde047', red: '#fb7185'
     }
   },
   {
@@ -20,27 +20,69 @@ export const STUDIO_THEMES: StudioTheme[] = [
     name: 'ByteByteGo Dark',
     tagline: 'Classic deep navy architecture board',
     category: 'signature',
-    mermaidTheme: 'dark',
+    mermaidTheme: 'base',
     mermaidLook: 'classic',
     tokens: {
-      bg: '#080d1a', bgGrid: 'rgba(148, 163, 184, 0.08)', panel: '#0f172a', panel2: '#162036',
-      border: 'rgba(148, 163, 184, 0.22)', borderDashed: 'rgba(56, 189, 248, 0.45)',
-      text: '#f1f5f9', muted: '#94a3b8', accent: '#38bdf8', violet: '#a78bfa',
-      green: '#34d399', amber: '#fbbf24', red: '#fb7185'
+      bg: '#080d1a', bgGrid: 'rgba(148, 163, 184, 0.09)', panel: '#0f172a', panel2: '#17223a',
+      border: '#2b3b55', borderDashed: '#38bdf8',
+      text: '#f1f5f9', muted: '#9eb0c7', accent: '#56ccf2', violet: '#b8a5ff',
+      green: '#4ade80', amber: '#fcd34d', red: '#fda4af'
+    }
+  },
+  {
+    id: 'github-dark',
+    name: 'GitHub Primer Dark',
+    tagline: 'WCAG AAA enterprise dark contrast standard',
+    category: 'dark',
+    mermaidTheme: 'base',
+    mermaidLook: 'classic',
+    tokens: {
+      bg: '#0d1117', bgGrid: 'rgba(139, 148, 158, 0.1)', panel: '#161b22', panel2: '#21262d',
+      border: '#30363d', borderDashed: '#58a6ff',
+      text: '#e6edf3', muted: '#9da7b3', accent: '#79c0ff', violet: '#d2a8ff',
+      green: '#56d364', amber: '#e3b341', red: '#ff7b72'
+    }
+  },
+  {
+    id: 'github-light',
+    name: 'GitHub Primer Light',
+    tagline: 'Crisp WCAG AAA daylight developer palette',
+    category: 'light',
+    mermaidTheme: 'base',
+    mermaidLook: 'classic',
+    tokens: {
+      bg: '#f6f8fa', bgGrid: 'rgba(31, 35, 40, 0.09)', panel: '#ffffff', panel2: '#eaeef2',
+      border: '#d0d7de', borderDashed: '#0969da',
+      text: '#1f2328', muted: '#57606a', accent: '#0550ae', violet: '#6639ba',
+      green: '#116329', amber: '#7d4e00', red: '#cf222e'
     }
   },
   {
     id: 'clean-light',
     name: 'Clean Light',
-    tagline: 'Crisp high-contrast paper UML look',
+    tagline: 'Slate-white crisp paper UML aesthetic',
     category: 'light',
-    mermaidTheme: 'default',
+    mermaidTheme: 'base',
     mermaidLook: 'classic',
     tokens: {
-      bg: '#f8fafc', bgGrid: 'rgba(15, 23, 42, 0.07)', panel: '#ffffff', panel2: '#f1f5f9',
-      border: '#cbd5e1', borderDashed: '#64748b',
-      text: '#0f172a', muted: '#475569', accent: '#0284c7', violet: '#7c3aed',
-      green: '#059669', amber: '#d97706', red: '#e11d48'
+      bg: '#f1f5f9', bgGrid: 'rgba(15, 23, 42, 0.1)', panel: '#ffffff', panel2: '#e2e8f0',
+      border: '#cbd5e1', borderDashed: '#475569',
+      text: '#0f172a', muted: '#475569', accent: '#0369a1', violet: '#6d28d9',
+      green: '#065f46', amber: '#92400e', red: '#be123c'
+    }
+  },
+  {
+    id: 'catppuccin-latte',
+    name: 'Catppuccin Latte',
+    tagline: 'Soft pastel daylight with zero harsh glare',
+    category: 'light',
+    mermaidTheme: 'base',
+    mermaidLook: 'classic',
+    tokens: {
+      bg: '#eff1f5', bgGrid: 'rgba(76, 79, 105, 0.09)', panel: '#ffffff', panel2: '#e6e9ef',
+      border: '#bcc0cc', borderDashed: '#1e66f5',
+      text: '#383b54', muted: '#5c5f77', accent: '#1e50b5', violet: '#6f2dbd',
+      green: '#2a6f28', amber: '#93540a', red: '#b40d2b'
     }
   },
   {
@@ -48,40 +90,40 @@ export const STUDIO_THEMES: StudioTheme[] = [
     name: 'Sketch Blueprint',
     tagline: 'Warm notebook ink & hand-drawn flows',
     category: 'sketch',
-    mermaidTheme: 'neutral',
+    mermaidTheme: 'base',
     mermaidLook: 'handDrawn',
     tokens: {
-      bg: '#fffdf5', bgGrid: 'rgba(30, 41, 59, 0.06)', panel: '#fffbeb', panel2: '#fef3c7',
+      bg: '#fdfbf2', bgGrid: 'rgba(30, 41, 59, 0.08)', panel: '#ffffff', panel2: '#f5efdc',
       border: '#1e293b', borderDashed: '#1e293b',
-      text: '#1e293b', muted: '#475569', accent: '#2563eb', violet: '#7c3aed',
-      green: '#16a34a', amber: '#d97706', red: '#dc2626'
+      text: '#111827', muted: '#374151', accent: '#1d4ed8', violet: '#6d28d9',
+      green: '#166534', amber: '#92400e', red: '#b91c1c'
     }
   },
   {
     id: 'tokyo-night',
     name: 'Tokyo Night',
-    tagline: 'Storm indigo with electric neon blue',
+    tagline: 'Storm indigo with electric blue & teal',
     category: 'dark',
-    mermaidTheme: 'dark',
+    mermaidTheme: 'base',
     mermaidLook: 'classic',
     tokens: {
-      bg: '#1a1b26', bgGrid: 'rgba(122, 162, 247, 0.08)', panel: '#1f2335', panel2: '#24283b',
-      border: 'rgba(122, 162, 247, 0.25)', borderDashed: 'rgba(187, 154, 247, 0.45)',
-      text: '#c0caf5', muted: '#7aa2f7', accent: '#7dcfff', violet: '#bb9af7',
-      green: '#73daca', amber: '#e0af68', red: '#f7768e'
+      bg: '#1a1b26', bgGrid: 'rgba(122, 162, 247, 0.1)', panel: '#222536', panel2: '#292e42',
+      border: '#3b4261', borderDashed: '#7aa2f7',
+      text: '#d5ddf8', muted: '#9aa7d6', accent: '#7dcfff', violet: '#c6a8ff',
+      green: '#73daca', amber: '#f0bd65', red: '#ff7a93'
     }
   },
   {
     id: 'catppuccin-mocha',
     name: 'Catppuccin Mocha',
-    tagline: 'Pastel mauve, sapphire & warm espresso',
+    tagline: 'Low-fatigue pastel mauve & sapphire',
     category: 'dark',
-    mermaidTheme: 'dark',
+    mermaidTheme: 'base',
     mermaidLook: 'classic',
     tokens: {
-      bg: '#181825', bgGrid: 'rgba(203, 166, 247, 0.07)', panel: '#1e1e2e', panel2: '#313244',
-      border: 'rgba(180, 190, 254, 0.24)', borderDashed: 'rgba(203, 166, 247, 0.45)',
-      text: '#cdd6f4', muted: '#a6adc8', accent: '#89b4fa', violet: '#cba6f7',
+      bg: '#181825', bgGrid: 'rgba(203, 166, 247, 0.09)', panel: '#1e1e2e', panel2: '#2b2b3d',
+      border: '#45475a', borderDashed: '#cba6f7',
+      text: '#dce2fb', muted: '#a8b0cc', accent: '#89b4fa', violet: '#cba6f7',
       green: '#a6e3a1', amber: '#fab387', red: '#f38ba8'
     }
   },
@@ -90,13 +132,13 @@ export const STUDIO_THEMES: StudioTheme[] = [
     name: 'Gruvbox Dark',
     tagline: 'Retro warm charcoal, gold & aqua',
     category: 'dark',
-    mermaidTheme: 'dark',
+    mermaidTheme: 'base',
     mermaidLook: 'classic',
     tokens: {
-      bg: '#1d2021', bgGrid: 'rgba(250, 189, 47, 0.07)', panel: '#282828', panel2: '#3c3836',
-      border: 'rgba(235, 219, 178, 0.2)', borderDashed: 'rgba(250, 189, 47, 0.45)',
-      text: '#ebdbb2', muted: '#a89984', accent: '#83a598', violet: '#d3869b',
-      green: '#b8bb26', amber: '#fabd2f', red: '#fb4934'
+      bg: '#1d2021', bgGrid: 'rgba(250, 189, 47, 0.09)', panel: '#282828', panel2: '#35312e',
+      border: '#504945', borderDashed: '#fabd2f',
+      text: '#f2e5bc', muted: '#bdae93', accent: '#8ec07c', violet: '#e39ab0',
+      green: '#b8bb26', amber: '#fabd2f', red: '#ff7b66'
     }
   },
   {
@@ -104,13 +146,13 @@ export const STUDIO_THEMES: StudioTheme[] = [
     name: 'Dracula',
     tagline: 'Midnight purple, orchid & cyan glow',
     category: 'dark',
-    mermaidTheme: 'dark',
+    mermaidTheme: 'base',
     mermaidLook: 'classic',
     tokens: {
-      bg: '#1e1f29', bgGrid: 'rgba(189, 147, 249, 0.07)', panel: '#282a36', panel2: '#343746',
-      border: 'rgba(189, 147, 249, 0.26)', borderDashed: 'rgba(139, 233, 253, 0.45)',
-      text: '#f8f8f2', muted: '#8be9fd', accent: '#8be9fd', violet: '#bd93f9',
-      green: '#50fa7b', amber: '#f1fa8c', red: '#ff5555'
+      bg: '#1e1f29', bgGrid: 'rgba(189, 147, 249, 0.09)', panel: '#282a36', panel2: '#343746',
+      border: '#4d526b', borderDashed: '#bd93f9',
+      text: '#f8f8f2', muted: '#a9b6d6', accent: '#8be9fd', violet: '#caa9fa',
+      green: '#69ff94', amber: '#f1fa8c', red: '#ff7777'
     }
   },
   {
@@ -118,13 +160,13 @@ export const STUDIO_THEMES: StudioTheme[] = [
     name: 'Nord Frost',
     tagline: 'Arctic polar slate & aurora teal',
     category: 'dark',
-    mermaidTheme: 'dark',
+    mermaidTheme: 'base',
     mermaidLook: 'classic',
     tokens: {
-      bg: '#242933', bgGrid: 'rgba(136, 192, 208, 0.08)', panel: '#2e3440', panel2: '#3b4252',
-      border: 'rgba(136, 192, 208, 0.24)', borderDashed: 'rgba(129, 161, 193, 0.45)',
-      text: '#eceff4', muted: '#9fb2c9', accent: '#88c0d0', violet: '#b48ead',
-      green: '#a3be8c', amber: '#ebcb8b', red: '#bf616a'
+      bg: '#232832', bgGrid: 'rgba(136, 192, 208, 0.1)', panel: '#2e3440', panel2: '#3b4252',
+      border: '#4c566a', borderDashed: '#88c0d0',
+      text: '#eceff4', muted: '#b4c2d4', accent: '#88c0d0', violet: '#cfa8ca',
+      green: '#a3be8c', amber: '#ebcb8b', red: '#f49aa2'
     }
   },
   {
@@ -132,13 +174,13 @@ export const STUDIO_THEMES: StudioTheme[] = [
     name: 'Kanagawa Wave',
     tagline: 'Sumi ink, wave blue & carp gold',
     category: 'dark',
-    mermaidTheme: 'dark',
+    mermaidTheme: 'base',
     mermaidLook: 'classic',
     tokens: {
-      bg: '#16161d', bgGrid: 'rgba(126, 156, 216, 0.07)', panel: '#1f1f28', panel2: '#2a2a37',
-      border: 'rgba(220, 215, 186, 0.2)', borderDashed: 'rgba(126, 156, 216, 0.45)',
-      text: '#dcd7ba', muted: '#9cabca', accent: '#7e9cd8', violet: '#957fb8',
-      green: '#76946a', amber: '#e6c384', red: '#e82424'
+      bg: '#16161d', bgGrid: 'rgba(126, 156, 216, 0.09)', panel: '#1f1f28', panel2: '#2a2a37',
+      border: '#424256', borderDashed: '#7e9cd8',
+      text: '#e6e1c8', muted: '#aab7d6', accent: '#8baae6', violet: '#b49cd8',
+      green: '#98bb6c', amber: '#e6c384', red: '#ff7070'
     }
   },
   {
@@ -146,13 +188,13 @@ export const STUDIO_THEMES: StudioTheme[] = [
     name: 'Rose Pine',
     tagline: 'Soho dark plum, rose gold & iris',
     category: 'dark',
-    mermaidTheme: 'dark',
+    mermaidTheme: 'base',
     mermaidLook: 'classic',
     tokens: {
-      bg: '#191724', bgGrid: 'rgba(235, 188, 186, 0.07)', panel: '#1f1d2e', panel2: '#26233a',
-      border: 'rgba(196, 167, 231, 0.22)', borderDashed: 'rgba(235, 188, 186, 0.45)',
-      text: '#e0def4', muted: '#908caa', accent: '#9ccfd8', violet: '#c4a7e7',
-      green: '#31748f', amber: '#f6c177', red: '#eb6f92'
+      bg: '#191724', bgGrid: 'rgba(235, 188, 186, 0.09)', panel: '#1f1d2e', panel2: '#2a273f',
+      border: '#444061', borderDashed: '#ebbcba',
+      text: '#e5e3f7', muted: '#a8a3c4', accent: '#9ccfd8', violet: '#c4a7e7',
+      green: '#70c2cc', amber: '#f6c177', red: '#f287a4'
     }
   },
   {
@@ -160,13 +202,13 @@ export const STUDIO_THEMES: StudioTheme[] = [
     name: 'Matrix',
     tagline: 'CRT phosphor green on pitch black',
     category: 'dark',
-    mermaidTheme: 'dark',
+    mermaidTheme: 'base',
     mermaidLook: 'classic',
     tokens: {
-      bg: '#020603', bgGrid: 'rgba(34, 197, 94, 0.09)', panel: '#061009', panel2: '#0b1d10',
-      border: 'rgba(74, 222, 128, 0.28)', borderDashed: 'rgba(34, 197, 94, 0.5)',
-      text: '#dcfce7', muted: '#4ade80', accent: '#22c55e', violet: '#86efac',
-      green: '#4ade80', amber: '#bef264', red: '#fb7185'
+      bg: '#030804', bgGrid: 'rgba(74, 222, 128, 0.1)', panel: '#08130b', panel2: '#0f2314',
+      border: '#1d4d2a', borderDashed: '#4ade80',
+      text: '#dcfce7', muted: '#86efac', accent: '#4ade80', violet: '#a7f3d0',
+      green: '#6ee7b7', amber: '#d9f99d', red: '#fda4af'
     }
   },
   {
@@ -174,27 +216,13 @@ export const STUDIO_THEMES: StudioTheme[] = [
     name: 'Cyberpunk Neon',
     tagline: 'Electric yellow, hot pink & laser cyan',
     category: 'dark',
-    mermaidTheme: 'dark',
+    mermaidTheme: 'base',
     mermaidLook: 'classic',
     tokens: {
-      bg: '#0a0514', bgGrid: 'rgba(34, 211, 238, 0.08)', panel: '#120924', panel2: '#1d1035',
-      border: 'rgba(34, 211, 238, 0.28)', borderDashed: 'rgba(253, 224, 71, 0.45)',
-      text: '#f8fafc', muted: '#a5b4fc', accent: '#22d3ee', violet: '#f472b6',
-      green: '#34d399', amber: '#fde047', red: '#fb7185'
-    }
-  },
-  {
-    id: 'forest-night',
-    name: 'Forest Night',
-    tagline: 'Deep pine canopy & sage emerald',
-    category: 'dark',
-    mermaidTheme: 'dark',
-    mermaidLook: 'classic',
-    tokens: {
-      bg: '#09120e', bgGrid: 'rgba(110, 231, 183, 0.07)', panel: '#0f1c16', panel2: '#172921',
-      border: 'rgba(110, 231, 183, 0.22)', borderDashed: 'rgba(167, 243, 208, 0.42)',
-      text: '#ecfdf5', muted: '#86efac', accent: '#6ee7b7', violet: '#a7f3d0',
-      green: '#34d399', amber: '#fbbf24', red: '#f87171'
+      bg: '#0a0514', bgGrid: 'rgba(34, 211, 238, 0.1)', panel: '#120924', panel2: '#1d1035',
+      border: '#3b2466', borderDashed: '#22d3ee',
+      text: '#f8fafc', muted: '#b8c3ff', accent: '#38e4ff', violet: '#f788c6',
+      green: '#4ade80', amber: '#fde047', red: '#ff7192'
     }
   },
   {
@@ -202,27 +230,13 @@ export const STUDIO_THEMES: StudioTheme[] = [
     name: 'Lumon',
     tagline: 'Sterile corporate teal & razor cyan',
     category: 'dark',
-    mermaidTheme: 'dark',
+    mermaidTheme: 'base',
     mermaidLook: 'classic',
     tokens: {
-      bg: '#061417', bgGrid: 'rgba(94, 234, 212, 0.07)', panel: '#0b2024', panel2: '#122f35',
-      border: 'rgba(94, 234, 212, 0.25)', borderDashed: 'rgba(186, 230, 253, 0.45)',
-      text: '#e0f2fe', muted: '#7dd3fc', accent: '#5eead4', violet: '#67e8f9',
-      green: '#34d399', amber: '#fde047', red: '#fb7185'
-    }
-  },
-  {
-    id: 'crimson-gold',
-    name: 'Crimson Gold',
-    tagline: 'Deep obsidian wine & imperial gold',
-    category: 'dark',
-    mermaidTheme: 'dark',
-    mermaidLook: 'classic',
-    tokens: {
-      bg: '#100709', bgGrid: 'rgba(245, 158, 11, 0.07)', panel: '#1a0c10', panel2: '#271217',
-      border: 'rgba(245, 158, 11, 0.26)', borderDashed: 'rgba(244, 63, 94, 0.48)',
-      text: '#fef2f2', muted: '#fca5a5', accent: '#f59e0b', violet: '#fb7185',
-      green: '#34d399', amber: '#fbbf24', red: '#f43f5e'
+      bg: '#061417', bgGrid: 'rgba(94, 234, 212, 0.09)', panel: '#0b2024', panel2: '#122f35',
+      border: '#20515b', borderDashed: '#5eead4',
+      text: '#e6f6fe', muted: '#94d5eb', accent: '#5eead4', violet: '#7dd3fc',
+      green: '#4ade80', amber: '#fde047', red: '#fb7185'
     }
   },
   {
@@ -230,13 +244,13 @@ export const STUDIO_THEMES: StudioTheme[] = [
     name: 'Everforest Light',
     tagline: 'Warm sunlit parchment & moss accents',
     category: 'light',
-    mermaidTheme: 'default',
+    mermaidTheme: 'base',
     mermaidLook: 'classic',
     tokens: {
-      bg: '#fdf6e3', bgGrid: 'rgba(92, 106, 114, 0.08)', panel: '#f8f0dc', panel2: '#efe5cc',
-      border: '#c5bc9f', borderDashed: '#708089',
-      text: '#3c474d', muted: '#708089', accent: '#3a94c5', violet: '#df69ba',
-      green: '#8da101', amber: '#dfa000', red: '#f85552'
+      bg: '#f4edd8', bgGrid: 'rgba(60, 71, 77, 0.09)', panel: '#fdf8eb', panel2: '#eae0c8',
+      border: '#c7bd9f', borderDashed: '#5c6a72',
+      text: '#2d353b', muted: '#4f5b62', accent: '#155e80', violet: '#963475',
+      green: '#4c6b00', amber: '#875400', red: '#ba2623'
     }
   },
   {
@@ -244,13 +258,13 @@ export const STUDIO_THEMES: StudioTheme[] = [
     name: 'Aquarelle Sketch',
     tagline: 'Pastel studio wash with hand-drawn ink',
     category: 'sketch',
-    mermaidTheme: 'neutral',
+    mermaidTheme: 'base',
     mermaidLook: 'handDrawn',
     tokens: {
-      bg: '#f5f3ff', bgGrid: 'rgba(79, 70, 229, 0.06)', panel: '#ffffff', panel2: '#ede9fe',
+      bg: '#f2effd', bgGrid: 'rgba(49, 46, 129, 0.08)', panel: '#ffffff', panel2: '#e6e0fb',
       border: '#312e81', borderDashed: '#4338ca',
-      text: '#1e1b4b', muted: '#4f46e5', accent: '#4f46e5', violet: '#9333ea',
-      green: '#059669', amber: '#d97706', red: '#e11d48'
+      text: '#1e1b4b', muted: '#4338ca', accent: '#3730a3', violet: '#6b21a8',
+      green: '#065f46', amber: '#92400e', red: '#be123c'
     }
   }
 ];

@@ -1,4 +1,5 @@
 import { STUDIO_THEMES } from './presets.js';
+import { bestContrastText, contrastRatio } from './contrast.js';
 
 export type ThemeCategory = 'signature' | 'dark' | 'light' | 'sketch';
 export type GridStyle = 'dots' | 'lines' | 'cross' | 'none';
@@ -10,7 +11,7 @@ export interface StudioTheme {
   name: string;
   tagline: string;
   category: ThemeCategory;
-  mermaidTheme: 'dark' | 'default' | 'neutral';
+  mermaidTheme: 'base' | 'dark' | 'default' | 'neutral';
   mermaidLook: 'classic' | 'handDrawn';
   tokens: {
     bg: string;
@@ -37,7 +38,11 @@ export interface StudioPrefs {
   animateEdges: boolean;
 }
 
-export { STUDIO_THEMES };
+export { STUDIO_THEMES, bestContrastText, contrastRatio };
+
+export function isLightTheme(theme: StudioTheme): boolean {
+  return contrastRatio('#ffffff', theme.tokens.bg) < contrastRatio('#0b0f14', theme.tokens.bg);
+}
 
 const PREFS_KEY = 'specpulse.studio.prefs.v1';
 
@@ -107,6 +112,7 @@ export function getThemeCssVars(theme: StudioTheme, prefs: StudioPrefs): Record<
     '--green': theme.tokens.green,
     '--amber': theme.tokens.amber,
     '--red': theme.tokens.red,
+    '--on-accent': bestContrastText(theme.tokens.accent),
     '--node-radius': radius,
     '--font-ui': fontUi,
     '--shadow': shadow
