@@ -242,6 +242,9 @@ export const LegendOverlay: React.FC<{ viewTab: LegendViewTab }> = ({ viewTab })
           </div>
         ))}
       </div>
+      <div style={{ marginTop: 8, paddingTop: 6, borderTop: '1px solid var(--border)', fontSize: 10.5, color: 'var(--muted)' }}>
+        Shortcuts: <code>1–7</code> Views · <code>/</code> Search · <code>t</code> Theme Studio · <code>]</code> Sidebar · <code>Esc</code> Close
+      </div>
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { ArchNode, ClassEntity, CommitSnapshot, SnapshotDiff } from '@specpulse/schema';
+import { buildMarkdownReport, downloadSnapshotJson } from '../utils/exportReport.js';
 
 export type PanelMode = 'minimized' | 'normal' | 'maximized';
 
@@ -84,13 +85,21 @@ export const Sidebar: React.FC<{
       </div>
 
       <div className="card">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 6 }}>
           <span style={{ fontWeight: 700, fontSize: 12.5 }}>Git Commit Time-Slider</span>
-          {snapshot.githubUrl ? (
-            <a href={snapshot.githubUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)', fontSize: 11 }}>
-              GitHub Commit
-            </a>
-          ) : null}
+          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+            <button className="btn" style={{ padding: '2px 6px', fontSize: 10 }} onClick={() => copyText('md-report', buildMarkdownReport(snapshot))} title="Copy Markdown architecture audit for PRs or issues">
+              {copiedKey === 'md-report' ? 'Copied' : 'Copy MD'}
+            </button>
+            <button className="btn" style={{ padding: '2px 6px', fontSize: 10 }} onClick={() => downloadSnapshotJson(snapshot)} title="Download CommitSnapshot JSON">
+              JSON
+            </button>
+            {snapshot.githubUrl ? (
+              <a href={snapshot.githubUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--accent)', fontSize: 11, marginLeft: 4 }}>
+                Commit
+              </a>
+            ) : null}
+          </div>
         </div>
         <input
           type="range"

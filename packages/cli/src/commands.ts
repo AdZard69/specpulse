@@ -49,7 +49,7 @@ export async function cmdInit(repoRoot: string): Promise<void> {
 
 export async function cmdAnalyze(
   repoRoot: string,
-  opts: { workingTree?: boolean } = {}
+  opts: { workingTree?: boolean; json?: boolean } = {}
 ): Promise<number> {
   const absRoot = path.resolve(repoRoot);
   const snapshot = await analyzeRepository(absRoot, { workingTree: opts.workingTree });
@@ -58,16 +58,24 @@ export async function cmdAnalyze(
   const fails = snapshot.findings.filter((f) => f.severity === 'FAIL').length;
   const warns = snapshot.findings.filter((f) => f.severity === 'WARN').length;
 
-  console.log(
-    `[SpecPulse] ${snapshot.commitSha.slice(0, 7)} | modules=${snapshot.summary.moduleCount} | classes=${snapshot.classes.length} | models=${snapshot.dataModels.length} | FAIL=${fails} WARN=${warns} | score=${snapshot.summary.complexityScore}`
-  );
-  if (archCommit) console.log(`[SpecPulse] Saved orphan ref snapshot commit ${archCommit.slice(0, 7)}`);
+  if (opts.json) {
+    console.log(JSON.stringify({ commitSha: snapshot.commitSha, archCommit, summary: snapshot.summary, failCount: fails, warnCount: warns, refactorSlices: snapshot.refactorSlices.slice(0, 10) }, null, 2));
+  } else {
+    console.log(
+      `[SpecPulse] ${snapshot.commitSha.slice(0, 7)} | modules=${snapshot.summary.moduleCount} | classes=${snapshot.classes.length} | models=${snapshot.dataModels.length} | FAIL=${fails} WARN=${warns} | score=${snapshot.summary.complexityScore}`
+    );
+    if (archCommit) console.log(`[SpecPulse] Saved orphan ref snapshot commit ${archCommit.slice(0, 7)}`);
+  }
   return fails > 0 ? 1 : 0;
 }
 
-export async function cmdPlan(repoRoot: string): Promise<void> {
+export async function cmdPlan(repoRoot: string, opts: { json?: boolean } = {}): Promise<void> {
   const absRoot = path.resolve(repoRoot);
   const snapshot = await analyzeRepository(absRoot, { workingTree: true });
+  if (opts.json) {
+    console.log(JSON.stringify({ summary: snapshot.summary, refactorSlices: snapshot.refactorSlices }, null, 2));
+    return;
+  }
   if (snapshot.refactorSlices.length === 0) {
     console.log('[SpecPulse] Clean architecture — 0 untangling slices needed.');
     return;
@@ -81,15 +89,20 @@ export async function cmdPlan(repoRoot: string): Promise<void> {
   }
 }
 
-export async function cmdCheck(repoRoot: string): Promise<number> {
+export async function cmdCheck(repoRoot: string, opts: { json?: boolean } = {}): Promise<number> {
   const absRoot = path.resolve(repoRoot);
   const snapshot = await analyzeRepository(absRoot, { workingTree: true });
+  const fails = snapshot.findings.filter((f) => f.severity === 'FAIL').length;
+
+  if (opts.json) {
+    console.log(JSON.stringify({ passed: fails === 0, failCount: fails, warnCount: snapshot.findings.length - fails, findings: snapshot.findings }, null, 2));
+    return fails > 0 ? 1 : 0;
+  }
 
   for (const f of snapshot.findings) {
     console.log(`[${f.severity}] ${f.ruleId} ${f.filePath}:${f.lineNumber} — ${f.message}\n  Hint: ${f.fixHint}`);
   }
 
-  const fails = snapshot.findings.filter((f) => f.severity === 'FAIL').length;
   console.log(`[SpecPulse Check] ${fails} blocking violation(s), ${snapshot.findings.length - fails} warning(s).`);
   return fails > 0 ? 1 : 0;
 }
@@ -171,6 +184,14 @@ export function startStudioServer(repoRoot: string, port = 4318, enableWatch = f
     const ext = path.extname(resolved);
     res.writeHead(200, { 'Content-Type': MIME[ext] ?? 'application/octet-stream' });
     fs.createReadStream(resolved).pipe(res);
+  });
+
+  server.on('error', (err: NodeJS.ErrnoException) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(`[SpecPulse Studio] Port ${port} is already in use. Retry with --port ${port + 1}.`);
+    } else {
+      console.error('[SpecPulse Studio Error]', err.message);
+    }
   });
 
   server.listen(port, () => {

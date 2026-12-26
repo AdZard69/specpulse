@@ -63,7 +63,26 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setThemeModalOpen(false);
+      if (e.key === 'Escape') {
+        setThemeModalOpen(false);
+        return;
+      }
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const idx = Number(e.key);
+      if (idx >= 1 && idx <= VIEW_TABS.length) {
+        setViewTab(VIEW_TABS[idx - 1][0]);
+      } else if (e.key === 't' || e.key === 'T') {
+        setThemeModalOpen((open) => !open);
+      } else if (e.key === ']') {
+        setSidePanel((m) => (m === 'minimized' ? 'normal' : 'minimized'));
+      } else if (e.key === '/') {
+        e.preventDefault();
+        const searchEl = document.querySelector<HTMLInputElement>('main input[type="text"], .sidebar input[type="text"]');
+        searchEl?.focus();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
