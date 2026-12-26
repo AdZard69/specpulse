@@ -1,0 +1,23 @@
+{
+  "name": "@specpulse/cli",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "specpulse": "./dist/bin.js"
+  },
+  "main": "./dist/bin.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test dist/tests/*.test.js"
+  },
+  "dependencies": {
+    "@specpulse/analyzer": "*",
+    "@specpulse/schema": "*",
+    "@specpulse/store": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.3"
+  }
+}
