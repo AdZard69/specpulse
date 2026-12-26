@@ -6,7 +6,7 @@ import {
 import type { ArchNode, CommitSnapshot, DiffStatus, SnapshotDiff } from '@specpulse/schema';
 import { TechIcon } from '../icons/TechIcon.js';
 import { diffColor, runElkLayout } from '../utils/elkLayout.js';
-import { aggregateForCleanHld } from '../utils/graphCluster.js';
+import { aggregateForCleanHld, layoutTieredSubsystems } from '../utils/graphCluster.js';
 import { isLightTheme, type GridStyle, type StudioTheme } from '../themes/themeRegistry.js';
 
 interface HldNodeData extends Record<string, unknown> {
@@ -88,12 +88,16 @@ export const HldCanvas: React.FC<{
   onSelectNode: (node: ArchNode) => void;
 }> = ({ snapshot, diff, mode, gridStyle, animateEdges, theme, onSelectNode }) => {
   const [expandAllHld, setExpandAllHld] = useState(false);
-  const [violationsOnly, setViolationsOnly] = useState(false);
+  const [edgeMode, setEdgeMode] = useState<'clean' | 'all' | 'violations'>(mode === 'hld' ? 'clean' : 'all');
   const [search, setSearch] = useState('');
   const [showMiniMap, setShowMiniMap] = useState(true);
   const [flowNodes, setFlowNodes, onNodesChange] = useNodesState<Node>([]);
   const [flowEdges, setFlowEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const rfRef = useRef<ReactFlowInstance | null>(null);
+
+  useEffect(() => {
+    setEdgeMode(mode === 'hld' ? 'clean' : 'all');
+  }, [mode]);
 
   const subsystemGraph = useMemo(() => aggregateForCleanHld(snapshot.nodes, snapshot.edges), [snapshot]);
 
@@ -107,22 +111,35 @@ export const HldCanvas: React.FC<{
           };
 
     const ids = new Set(base.nodes.map((n) => n.id));
-    const filteredEdges = base.edges
-      .filter((e) => ids.has(e.fromId) && ids.has(e.toId) && e.fromId !== e.toId)
-      .filter((e) => !violationsOnly || e.isCycle || e.isLayerViolation);
+    const scopedEdges = base.edges.filter((e) => ids.has(e.fromId) && ids.has(e.toId) && e.fromId !== e.toId);
+    let filteredEdges = scopedEdges;
+    if (edgeMode === 'violations') {
+      filteredEdges = scopedEdges.filter((e) => e.isCycle || e.isLayerViolation);
+    } else if (edgeMode === 'clean' && scopedEdges.length > 26) {
+      const archEdges = scopedEdges.filter(
+        (e) => e.protocol !== 'import' || e.isCycle || e.isLayerViolation || e.isCriticalPath || e.isAsync || Boolean(e.authGuard)
+      );
+      filteredEdges = archEdges.length >= 6 ? archEdges : scopedEdges.slice(0, 26);
+    }
 
     return { visibleNodes: base.nodes, visibleEdges: filteredEdges };
-  }, [snapshot, subsystemGraph, mode, expandAllHld, violationsOnly]);
+  }, [snapshot, subsystemGraph, mode, expandAllHld, edgeMode]);
 
   const query = search.trim().toLowerCase();
 
   useEffect(() => {
     let active = true;
-    runElkLayout(
-      visibleNodes.map((n) => ({ id: n.id, width: 230, height: 92 })),
-      visibleEdges.map((e) => ({ id: e.id, sources: [e.fromId], targets: [e.toId] })),
-      'RIGHT'
-    ).then((positions) => {
+    const useTierGrid = mode === 'hld' && !expandAllHld && edgeMode === 'clean' && visibleNodes.length > 12;
+
+    const layoutPromise = useTierGrid
+      ? Promise.resolve(layoutTieredSubsystems(visibleNodes))
+      : runElkLayout(
+          visibleNodes.map((n) => ({ id: n.id, width: 230, height: 92 })),
+          visibleEdges.map((e) => ({ id: e.id, sources: [e.fromId], targets: [e.toId] })),
+          'RIGHT'
+        );
+
+    layoutPromise.then((positions) => {
       if (!active) return;
 
       const matchedIds = new Set(
@@ -179,13 +196,13 @@ export const HldCanvas: React.FC<{
           };
         })
       );
-      requestAnimationFrame(() => rfRef.current?.fitView({ padding: 0.14, duration: 150 }));
+      setTimeout(() => rfRef.current?.fitView({ padding: 0.12, duration: 150 }), 80);
     });
 
     return () => {
       active = false;
     };
-  }, [visibleNodes, visibleEdges, mode, diff, animateEdges, theme, query, onSelectNode, setFlowNodes, setFlowEdges]);
+  }, [visibleNodes, visibleEdges, mode, expandAllHld, edgeMode, diff, animateEdges, theme, query, onSelectNode, setFlowNodes, setFlowEdges]);
 
   const bgVariant =
     gridStyle === 'lines' ? BackgroundVariant.Lines : gridStyle === 'cross' ? BackgroundVariant.Cross : BackgroundVariant.Dots;
@@ -210,8 +227,14 @@ export const HldCanvas: React.FC<{
             </button>
           </>
         ) : null}
-        <button className={`btn ${violationsOnly ? 'active' : ''}`} onClick={() => setViolationsOnly((v) => !v)}>
-          {violationsOnly ? 'Violations Only' : 'All Edges'}
+        <button className={`btn ${edgeMode === 'clean' ? 'active' : ''}`} onClick={() => setEdgeMode('clean')} title="Show architectural data/auth/boundary flows without raw file import lines">
+          Clean HLD
+        </button>
+        <button className={`btn ${edgeMode === 'all' ? 'active' : ''}`} onClick={() => setEdgeMode('all')} title="Include all module import edges">
+          All Imports
+        </button>
+        <button className={`btn ${edgeMode === 'violations' ? 'active' : ''}`} onClick={() => setEdgeMode('violations')}>
+          Violations
         </button>
         <button className={`btn ${showMiniMap ? 'active' : ''}`} onClick={() => setShowMiniMap((v) => !v)}>
           {showMiniMap ? 'Hide Map' : 'Show Map'}
@@ -225,6 +248,7 @@ export const HldCanvas: React.FC<{
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           nodeTypes={nodeTypes}
+          minZoom={0.15}
           colorMode={isLightTheme(theme) ? 'light' : 'dark'}
           style={{ background: theme.tokens.bg }}
           fitView

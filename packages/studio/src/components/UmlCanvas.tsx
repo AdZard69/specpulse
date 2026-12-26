@@ -267,6 +267,7 @@ export const UmlCanvas: React.FC<{
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           nodeTypes={nodeTypes}
+          minZoom={0.15}
           colorMode={isLightTheme(theme) ? 'light' : 'dark'}
           style={{ background: theme.tokens.bg }}
           fitView

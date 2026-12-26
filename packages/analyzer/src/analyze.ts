@@ -75,22 +75,29 @@ export async function analyzeRepository(repoRoot: string, opts: AnalyzeOptions =
   const flows = extractExpressAndSocketFlows(absRoot, sourceFiles, allNodes);
 
   let edgeSeq = edges.length + 1;
-  const pgNode = infra.infraNodes.find((n) => n.id === 'infra:postgres');
-  if (pgNode) {
+  const infraConnectors: Array<{ id: string; re: RegExp; proto: string; routeSkip: boolean }> = [
+    { id: 'infra:postgres', re: /\bprisma\.\w+\.|\bthis\.prisma\b/i, proto: 'Prisma/SQL', routeSkip: true },
+    { id: 'infra:redis', re: /\b(?:ioredis|redis|throttler-storage-redis|RedisService)\b/i, proto: 'Redis/Cache', routeSkip: false },
+    { id: 'infra:queue', re: /@nestjs\/bull|bullmq|@InjectQueue\(/i, proto: 'Async Queue', routeSkip: false },
+    { id: 'infra:payments', re: /\bstripe\b|StripeService/i, proto: 'Stripe/Pay', routeSkip: false }
+  ];
+  for (const conn of infraConnectors) {
+    const targetNode = infra.infraNodes.find((n) => n.id === conn.id);
+    if (!targetNode) continue;
     for (const sf of sourceFiles) {
       const fromNode = nodeByAbsPath.get(sf.getFilePath());
-      if (fromNode && /\bprisma\.\w+\./.test(sf.getText())) {
-        pgNode.fanIn++;
+      if (fromNode && conn.re.test(sf.getText())) {
+        targetNode.fanIn++;
         fromNode.fanOut++;
         edges.push({
-          id: `edge:db:${edgeSeq++}`,
+          id: `edge:infra:${edgeSeq++}`,
           fromId: fromNode.id,
-          toId: pgNode.id,
-          protocol: 'Prisma/SQL',
+          toId: targetNode.id,
+          protocol: conn.proto,
           isAsync: true,
-          isCriticalPath: true,
+          isCriticalPath: conn.id === 'infra:postgres' || conn.id === 'infra:payments',
           isCycle: false,
-          isLayerViolation: fromNode.kind === 'route'
+          isLayerViolation: conn.routeSkip && fromNode.kind === 'route'
         });
       }
     }
