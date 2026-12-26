@@ -248,7 +248,7 @@ export const CommitSnapshotSchema = z.object({
   findings: z.array(FitnessFindingSchema),
   refactorSlices: z.array(RefactorSliceSchema),
   decisions: z.array(DesignDecisionSchema),
-  drills: z.array(DrillQuestionSchema),
+  drills: z.array(DrillQuestionSchema).default([]),
   lenses: z.array(DiagramLensSchema)
 });
 export type CommitSnapshot = z.infer<typeof CommitSnapshotSchema>;
