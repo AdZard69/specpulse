@@ -8,14 +8,14 @@ import { Sidebar } from './components/Sidebar.js';
 import { DEMO_SNAPSHOTS } from './data/demoSnapshots.js';
 
 type ViewTab = 'hld' | 'coupling' | 'uml' | 'sequence' | 'erd' | 'mermaid' | 'templates';
-type Skin = 'bytebytego-dark' | 'clean-light' | 'sketch';
+type Skin = 'jubi-obito' | 'bytebytego-dark' | 'clean-light' | 'sketch';
 
 export const App: React.FC = () => {
   const [snapshots, setSnapshots] = useState<CommitSnapshot[]>(DEMO_SNAPSHOTS);
   const [selectedIdx, setSelectedIdx] = useState(DEMO_SNAPSHOTS.length - 1);
   const [compareIdx, setCompareIdx] = useState<number | null>(DEMO_SNAPSHOTS.length > 1 ? 0 : null);
   const [viewTab, setViewTab] = useState<ViewTab>('hld');
-  const [skin, setSkin] = useState<Skin>('bytebytego-dark');
+  const [skin, setSkin] = useState<Skin>('jubi-obito');
   const [selectedNode, setSelectedNode] = useState<ArchNode | null>(null);
   const [selectedClass, setSelectedClass] = useState<ClassEntity | null>(null);
   const [isLiveMode, setIsLiveMode] = useState(false);
@@ -84,6 +84,7 @@ export const App: React.FC = () => {
 
         <div style={{ display: 'flex', gap: 6 }}>
           {([
+            ['jubi-obito', 'JubiObito'],
             ['bytebytego-dark', 'Dark'],
             ['clean-light', 'Light'],
             ['sketch', 'Sketch']

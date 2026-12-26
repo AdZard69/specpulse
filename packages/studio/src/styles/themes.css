@@ -1,4 +1,24 @@
 :root,
+[data-skin='jubi-obito'] {
+  --bg: #050709;
+  --bg-grid: rgba(168, 203, 224, 0.065);
+  --panel: #0b0f14;
+  --panel-2: #121923;
+  --border: rgba(168, 203, 224, 0.22);
+  --border-dashed: rgba(147, 197, 232, 0.45);
+  --text: #e9f1f7;
+  --muted: #8a9bb0;
+  --accent: #9fd0f0;
+  --violet: #b69ef5;
+  --green: #5eead4;
+  --amber: #facc15;
+  --red: #f43f5e;
+  --font-ui: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --node-radius: 12px;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+}
+
 [data-skin='bytebytego-dark'] {
   --bg: #080d1a;
   --bg-grid: rgba(148, 163, 184, 0.08);
@@ -160,3 +180,51 @@ body,
 .pill-pass { color: var(--green); border-color: var(--green); }
 .pill-accent { color: var(--accent); border-color: var(--accent); }
 .pill-violet { color: var(--violet); border-color: var(--violet); }
+
+/* React Flow theme integration (fixes bright white controls & attribution) */
+.react-flow__controls {
+  background: var(--panel) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--shadow) !important;
+  overflow: hidden;
+}
+
+.react-flow__controls-button {
+  background: var(--panel) !important;
+  color: var(--text) !important;
+  border-bottom: 1px solid var(--border) !important;
+  fill: var(--text) !important;
+}
+
+.react-flow__controls-button:last-child {
+  border-bottom: none !important;
+}
+
+.react-flow__controls-button:hover {
+  background: var(--panel-2) !important;
+  color: var(--accent) !important;
+  fill: var(--accent) !important;
+}
+
+.react-flow__controls-button svg {
+  fill: currentColor !important;
+  stroke: none !important;
+}
+
+.react-flow__minimap {
+  background: var(--panel) !important;
+  border: 1px solid var(--border) !important;
+  border-radius: 8px !important;
+}
+
+.react-flow__attribution {
+  background: var(--panel) !important;
+  color: var(--muted) !important;
+  border-top-left-radius: 6px;
+  padding: 2px 6px !important;
+}
+
+.react-flow__attribution a {
+  color: var(--accent) !important;
+}

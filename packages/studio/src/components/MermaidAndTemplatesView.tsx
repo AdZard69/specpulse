@@ -4,7 +4,7 @@ import type { CommitSnapshot } from '@specpulse/schema';
 
 export const MermaidAndTemplatesView: React.FC<{
   snapshot: CommitSnapshot;
-  skin: 'bytebytego-dark' | 'clean-light' | 'sketch';
+  skin: 'jubi-obito' | 'bytebytego-dark' | 'clean-light' | 'sketch';
   mode: 'mermaid' | 'templates';
 }> = ({ snapshot, skin, mode }) => {
   const [selectedLensIdx, setSelectedLensIdx] = useState(0);
@@ -17,7 +17,8 @@ export const MermaidAndTemplatesView: React.FC<{
   useEffect(() => {
     if (mode !== 'mermaid' || !lens) return;
     let cancelled = false;
-    const mermaidTheme = skin === 'bytebytego-dark' ? 'dark' : skin === 'sketch' ? 'neutral' : 'default';
+    const mermaidTheme =
+      skin === 'jubi-obito' || skin === 'bytebytego-dark' ? 'dark' : skin === 'sketch' ? 'neutral' : 'default';
 
     mermaid.initialize({
       startOnLoad: false,

@@ -24,17 +24,26 @@ const SLUG_TO_EXPORT: Record<string, string> = {
   github: 'siGithub'
 };
 
+function isTooDark(hex: string): boolean {
+  const r = parseInt(hex.slice(0, 2), 16);
+  const g = parseInt(hex.slice(2, 4), 16);
+  const b = parseInt(hex.slice(4, 6), 16);
+  const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return luma < 72;
+}
+
 export const TechIcon: React.FC<{ slug: string; size?: number }> = ({ slug, size = 20 }) => {
   const exportKey = SLUG_TO_EXPORT[slug.toLowerCase()];
   const icon = exportKey ? (simpleIcons as unknown as Record<string, SimpleIconShape | undefined>)[exportKey] : undefined;
 
   if (icon?.path) {
+    const fill = isTooDark(icon.hex) ? 'var(--text)' : `#${icon.hex}`;
     return (
       <svg
         width={size}
         height={size}
         viewBox="0 0 24 24"
-        fill={`#${icon.hex}`}
+        fill={fill}
         aria-label={icon.title}
         style={{ flexShrink: 0 }}
       >
@@ -43,7 +52,6 @@ export const TechIcon: React.FC<{ slug: string; size?: number }> = ({ slug, size
     );
   }
 
-  // Crisp fallback vector icon for generic system blocks (middleware, controllers, queues)
   return (
     <svg
       width={size}
