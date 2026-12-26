@@ -109,9 +109,7 @@ export const DEMO_SNAPSHOTS: CommitSnapshot[] = [
     decisions: [
       { id: 'd1', problem: 'Initial checkout mixes HTTP, N+1 loops, and raw gateway switches', solution: 'Decompose incrementally using Slice #1', patternName: 'GodClass -> Strategy + Repository', tradeoff: '3 clean files vs 1 tangled 380-LOC monolith', failureAt10x: 'N+1 loop saturates PG pool at ~200 RPS' }
     ],
-    drills: [
-      { id: 'q1', topicTag: 'SP-01', question: 'Why does fetching order items inside a loop collapse p95 latency as cart size grows?', expectedKeyPoints: ['Linear DB round trips', 'Pool exhaustion'], optional: true }
-    ],
+    drills: [],
     lenses: [
       { id: 'l1', kind: 'Flowchart', tier: '2', title: 'Checkout Flow', spec: 'flowchart LR\n  Web --> Route --> OrderService --> PostgreSQL' },
       { id: 'l2', kind: 'State Diagram', tier: '2', title: 'Order Lifecycle', spec: 'stateDiagram-v2\n  [*] --> PENDING\n  PENDING --> PAID\n  PENDING --> FAILED' }
@@ -197,9 +195,7 @@ export const DEMO_SNAPSHOTS: CommitSnapshot[] = [
     decisions: [
       { id: 'd2', problem: 'Checkout coupled HTTP, N+1 DB loops, and provider switches', solution: 'Extracted OrderRepository + PaymentStrategy + AuthGuard + composite index', patternName: 'Strategy + Repository', tradeoff: '4 focused files (~70 LOC avg) instead of 1 bloated service', failureAt10x: 'Add Redis idempotency TTL cleanup + queue fallback if gateway times out' }
     ],
-    drills: [
-      { id: 'q2', topicTag: 'Strategy', question: 'How does PaymentStrategy keep checkout unchanged if you add a second payment provider tomorrow?', expectedKeyPoints: ['Open/Closed Principle', 'Interface contract'], optional: true }
-    ],
+    drills: [],
     lenses: [
       { id: 'l1', kind: 'Flowchart', tier: '2', title: 'Clean Checkout Flow', spec: 'flowchart LR\n  Web --> AuthGuard --> OrderService --> OrderRepository --> PostgreSQL' },
       { id: 'l2', kind: 'XY Chart', tier: '2', title: 'Complexity Reduction', spec: 'xychart-beta\n  title "Complexity Score Across Commits"\n  x-axis ["Before (a101)", "After (c402)"]\n  y-axis "Score" 0 --> 80\n  bar [68, 14]' }

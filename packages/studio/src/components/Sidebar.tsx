@@ -28,7 +28,36 @@ export const Sidebar: React.FC<{
   panelMode,
   onChangeMode
 }) => {
-  const [tab, setTab] = useState<'resolve' | 'findings' | 'decisions' | 'drills'>('resolve');
+  const [tab, setTab] = useState<'resolve' | 'findings' | 'decisions'>('resolve');
+  const [sevFilter, setSevFilter] = useState<'ALL' | 'FAIL' | 'WARN'>('ALL');
+  const [ruleFilter, setRuleFilter] = useState<string>('ALL');
+  const [findingQuery, setFindingQuery] = useState('');
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const copyText = (key: string, text: string) => {
+    void navigator.clipboard?.writeText(text);
+    setCopiedKey(key);
+    window.setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1200);
+  };
+
+  const inspectedPath = (selectedClass?.filePath ?? selectedNode?.filePath) || '';
+  const inspectedLoc = inspectedPath
+    ? `${inspectedPath}${selectedClass?.lineStart ? `:${selectedClass.lineStart}` : ''}`
+    : '';
+  const inspectedFindings = inspectedPath
+    ? snapshot.findings.filter((f) => f.filePath === inspectedPath)
+    : [];
+  const ruleIds = Array.from(new Set(snapshot.findings.map((f) => f.ruleId))).sort();
+  const qLower = findingQuery.trim().toLowerCase();
+  const filteredFindings = snapshot.findings.filter((f) => {
+    if (sevFilter !== 'ALL' && f.severity !== sevFilter) return false;
+    if (ruleFilter !== 'ALL' && f.ruleId !== ruleFilter) return false;
+    if (qLower) {
+      const hay = `${f.ruleId} ${f.filePath} ${f.message} ${f.fixHint}`.toLowerCase();
+      if (!hay.includes(qLower)) return false;
+    }
+    return true;
+  });
 
   if (panelMode === 'minimized') return null;
 
@@ -107,16 +136,36 @@ export const Sidebar: React.FC<{
 
       {selectedClass || selectedNode ? (
         <div className="card">
-          <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 4 }}>
-            Inspector: {selectedClass?.name ?? selectedNode?.label}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+            <span style={{ fontWeight: 700, fontSize: 12 }}>
+              Inspector: {selectedClass?.name ?? selectedNode?.label}
+            </span>
+            {inspectedLoc ? (
+              <button className="btn" style={{ padding: '2px 7px', fontSize: 10 }} onClick={() => copyText('insp', inspectedLoc)}>
+                {copiedKey === 'insp' ? 'Copied' : 'Copy path'}
+              </button>
+            ) : null}
           </div>
-          <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--accent)' }}>
-            {(selectedClass?.filePath ?? selectedNode?.filePath) || 'Infrastructure'}
-            {selectedClass?.lineStart ? `:${selectedClass.lineStart}` : ''}
+          <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--accent)', wordBreak: 'break-all' }}>
+            {inspectedLoc || 'Infrastructure'}
           </div>
-          {selectedClass?.patternTag ? (
-            <div style={{ marginTop: 6 }}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
+            {selectedClass?.patternTag ? (
               <span className="pill pill-violet">Pattern: {selectedClass.patternTag}</span>
+            ) : null}
+            {selectedNode?.loc ? <span className="pill">{selectedNode.loc} LOC</span> : null}
+            {selectedClass ? <span className="pill">{selectedClass.methods.length} methods</span> : null}
+            {inspectedFindings.length > 0 ? (
+              <span className="pill pill-fail">{inspectedFindings.length} rule hits</span>
+            ) : null}
+          </div>
+          {inspectedFindings.length > 0 ? (
+            <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 4 }}>
+              {inspectedFindings.slice(0, 3).map((f) => (
+                <div key={f.id} style={{ fontSize: 10.5, color: 'var(--muted)', borderTop: '1px solid var(--border)', paddingTop: 4 }}>
+                  <strong style={{ color: f.severity === 'FAIL' ? 'var(--red)' : 'var(--amber)' }}>{f.ruleId}</strong>: {f.message}
+                </div>
+              ))}
             </div>
           ) : null}
         </div>
@@ -127,13 +176,10 @@ export const Sidebar: React.FC<{
           Resolve Next ({snapshot.refactorSlices.length})
         </button>
         <button className={`btn ${tab === 'findings' ? 'active' : ''}`} onClick={() => setTab('findings')}>
-          Rules ({snapshot.findings.length})
+          Rules ({filteredFindings.length}/{snapshot.findings.length})
         </button>
         <button className={`btn ${tab === 'decisions' ? 'active' : ''}`} onClick={() => setTab('decisions')}>
           Cards ({snapshot.decisions.length})
-        </button>
-        <button className={`btn ${tab === 'drills' ? 'active' : ''}`} onClick={() => setTab('drills')}>
-          Drills ({snapshot.drills.length})
         </button>
       </div>
 
@@ -142,37 +188,78 @@ export const Sidebar: React.FC<{
           (snapshot.refactorSlices.length === 0 ? (
             <div className="card"><span className="pill pill-pass">Clean — no untangling slices queued</span></div>
           ) : (
-            snapshot.refactorSlices.map((slice, idx) => (
-              <div key={slice.id} className="card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                  <strong style={{ fontSize: 12 }}>#{idx + 1} {slice.title}</strong>
-                  <span className={`pill ${slice.estimatedBlastRadius === 'high' ? 'pill-fail' : 'pill-warn'}`}>
-                    {slice.estimatedBlastRadius} risk
-                  </span>
+            snapshot.refactorSlices.map((slice, idx) => {
+              const sliceText = `#${idx + 1} ${slice.title} (${slice.estimatedBlastRadius} risk)\n${slice.steps.map((st) => `- ${st}`).join('\n')}`;
+              return (
+                <div key={slice.id} className="card">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                    <strong style={{ fontSize: 12 }}>#{idx + 1} {slice.title}</strong>
+                    <span className={`pill ${slice.estimatedBlastRadius === 'high' ? 'pill-fail' : 'pill-warn'}`}>
+                      {slice.estimatedBlastRadius} risk
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 5, gap: 6 }}>
+                    {slice.expectedPattern ? <span className="pill pill-violet">{slice.expectedPattern}</span> : <span />}
+                    <button className="btn" style={{ padding: '2px 7px', fontSize: 10 }} onClick={() => copyText(slice.id, sliceText)}>
+                      {copiedKey === slice.id ? 'Copied' : 'Copy slice'}
+                    </button>
+                  </div>
+                  <ul style={{ margin: '8px 0 0', paddingLeft: 16, fontSize: 11.5, color: 'var(--muted)' }}>
+                    {slice.steps.map((st, i) => <li key={i} style={{ marginBottom: 4 }}>{st}</li>)}
+                  </ul>
                 </div>
-                {slice.expectedPattern ? (
-                  <div style={{ marginTop: 5 }}><span className="pill pill-violet">{slice.expectedPattern}</span></div>
-                ) : null}
-                <ul style={{ margin: '8px 0 0', paddingLeft: 16, fontSize: 11.5, color: 'var(--muted)' }}>
-                  {slice.steps.map((st, i) => <li key={i} style={{ marginBottom: 4 }}>{st}</li>)}
-                </ul>
-              </div>
-            ))
+              );
+            })
           ))}
 
-        {tab === 'findings' &&
-          snapshot.findings.map((f) => (
-            <div key={f.id} className="card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                <span className={`pill ${f.severity === 'FAIL' ? 'pill-fail' : 'pill-warn'}`}>{f.ruleId} {f.severity}</span>
-                <span style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', color: 'var(--muted)' }}>
-                  {f.filePath}:{f.lineNumber}
-                </span>
+        {tab === 'findings' && (
+          <>
+            <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <input
+                type="text"
+                value={findingQuery}
+                onChange={(e) => setFindingQuery(e.target.value)}
+                placeholder="Filter rule, file, message..."
+                style={{ width: '100%', padding: '5px 8px', borderRadius: 6, border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontSize: 11.5 }}
+              />
+              <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
+                {(['ALL', 'FAIL', 'WARN'] as const).map((s) => (
+                  <button key={s} className={`btn ${sevFilter === s ? 'active' : ''}`} style={{ padding: '2px 7px', fontSize: 10.5 }} onClick={() => setSevFilter(s)}>
+                    {s}
+                  </button>
+                ))}
+                <select
+                  value={ruleFilter}
+                  onChange={(e) => setRuleFilter(e.target.value)}
+                  style={{ marginLeft: 'auto', padding: '2px 6px', fontSize: 10.5, borderRadius: 6, background: 'var(--bg)', color: 'var(--text)', border: '1px solid var(--border)' }}
+                >
+                  <option value="ALL">All rules</option>
+                  {ruleIds.map((r) => <option key={r} value={r}>{r}</option>)}
+                </select>
               </div>
-              <div style={{ fontSize: 12, fontWeight: 600 }}>{f.message}</div>
-              <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>Fix: {f.fixHint}</div>
             </div>
-          ))}
+            {filteredFindings.length === 0 ? (
+              <div className="card"><span className="pill pill-pass">No matching findings</span></div>
+            ) : (
+              filteredFindings.map((f) => {
+                const loc = `${f.filePath}:${f.lineNumber}`;
+                return (
+                  <div key={f.id} className="card">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                      <span className={`pill ${f.severity === 'FAIL' ? 'pill-fail' : 'pill-warn'}`}>{f.ruleId} {f.severity}</span>
+                      <button className="btn" style={{ padding: '2px 6px', fontSize: 10 }} onClick={() => copyText(f.id, loc)} title={`Copy ${loc}`}>
+                        {copiedKey === f.id ? 'Copied' : 'Copy loc'}
+                      </button>
+                    </div>
+                    <div style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', color: 'var(--accent)', marginBottom: 4, wordBreak: 'break-all' }}>{loc}</div>
+                    <div style={{ fontSize: 12, fontWeight: 600 }}>{f.message}</div>
+                    <div style={{ fontSize: 11, color: 'var(--muted)', marginTop: 4 }}>Fix: {f.fixHint}</div>
+                  </div>
+                );
+              })
+            )}
+          </>
+        )}
 
         {tab === 'decisions' &&
           snapshot.decisions.map((d) => (
@@ -182,14 +269,6 @@ export const Sidebar: React.FC<{
               <div style={{ fontSize: 11.5, marginTop: 4, color: 'var(--green)' }}>Solution: {d.solution}</div>
               <div style={{ fontSize: 11, marginTop: 4, color: 'var(--muted)' }}>Tradeoff: {d.tradeoff}</div>
               <div style={{ fontSize: 11, marginTop: 4, color: 'var(--amber)' }}>At 10x Scale: {d.failureAt10x}</div>
-            </div>
-          ))}
-
-        {tab === 'drills' &&
-          snapshot.drills.map((q) => (
-            <div key={q.id} className="card">
-              <span className="pill pill-violet">{q.topicTag}</span>
-              <div style={{ fontSize: 12, marginTop: 6 }}>{q.question}</div>
             </div>
           ))}
       </div>
