@@ -262,3 +262,15 @@ Additional design specs live in [IMPLEMENTATION_PLAN.md](./IMPLEMENTATION_PLAN.m
 Released under the [MIT License](./LICENSE).
 
 If you use, fork, redistribute, or showcase visuals and architecture diagrams created with **SpecPulse**, please include credit to **AdZard69 / SpecPulse** ([`github.com/AdZard69/specpulse`](https://github.com/AdZard69/specpulse)).
+
+---
+
+## Star History
+
+<a href="https://www.star-history.com/#AdZard69/specpulse&Date">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=AdZard69/specpulse&type=Date&theme=dark" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=AdZard69/specpulse&type=Date" />
+   <img alt="SpecPulse Star History Chart" src="https://api.star-history.com/svg?repos=AdZard69/specpulse&type=Date" />
+ </picture>
+</a>
