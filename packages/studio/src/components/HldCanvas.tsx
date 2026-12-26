@@ -7,6 +7,8 @@ import {
   MiniMap,
   Position,
   ReactFlow,
+  useEdgesState,
+  useNodesState,
   type Edge,
   type Node,
   type NodeProps
@@ -36,7 +38,7 @@ const HldNodeCard: React.FC<NodeProps> = ({ data }) => {
     <div
       onClick={() => onSelect(archNode)}
       style={{
-        minWidth: 205,
+        width: 220,
         background: 'var(--panel)',
         border: `2px dashed ${ring ?? (archNode.healthStatus === 'FAIL' ? 'var(--red)' : 'var(--border-dashed)')}`,
         borderRadius: 'var(--node-radius)',
@@ -47,10 +49,12 @@ const HldNodeCard: React.FC<NodeProps> = ({ data }) => {
     >
       <Handle type="target" position={Position.Left} style={{ background: 'var(--accent)' }} />
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
           <TechIcon slug={archNode.iconSlug} size={22} />
-          <div>
-            <div style={{ fontSize: 12.5, fontWeight: 700 }}>{archNode.label}</div>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: 12.5, fontWeight: 700, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {archNode.label}
+            </div>
             <div style={{ fontSize: 10.5, color: 'var(--muted)' }}>{archNode.groupBox}</div>
           </div>
         </div>
@@ -87,15 +91,13 @@ function domainClusterKey(node: ArchNode): string {
   const modMatch = node.filePath.match(/modules\/([^/]+)/);
   if (modMatch) return `cluster:${modMatch[1]}`;
   if (/middlewares|config|utils|database/.test(node.filePath)) {
-    const dir = node.filePath.split('/')[1] ?? 'core';
-    return `cluster:${dir}`;
+    return `cluster:${node.filePath.split('/')[1] ?? 'core'}`;
   }
   return 'cluster:app-entry';
 }
 
 function aggregateForCleanHld(nodes: ArchNode[], edges: ArchEdge[]): { nodes: ArchNode[]; edges: ArchEdge[] } {
   if (nodes.length <= 24) return { nodes, edges };
-
   const clusterMap = new Map<string, ArchNode>();
   const oldToCluster = new Map<string, string>();
 
@@ -132,9 +134,8 @@ function aggregateForCleanHld(nodes: ArchNode[], edges: ArchEdge[]): { nodes: Ar
     if (from === to) continue;
     const pairKey = `${from}->${to}`;
     const prev = edgeMap.get(pairKey);
-    if (!prev) {
-      edgeMap.set(pairKey, { ...e, id: `agg:${pairKey}`, fromId: from, toId: to });
-    } else {
+    if (!prev) edgeMap.set(pairKey, { ...e, id: `agg:${pairKey}`, fromId: from, toId: to });
+    else {
       prev.isCycle ||= e.isCycle;
       prev.isLayerViolation ||= e.isLayerViolation;
       prev.isCriticalPath ||= e.isCriticalPath;
@@ -151,8 +152,9 @@ export const HldCanvas: React.FC<{
   onSelectNode: (node: ArchNode) => void;
 }> = ({ snapshot, diff, mode, onSelectNode }) => {
   const [expandAllHld, setExpandAllHld] = useState(false);
-  const [flowNodes, setFlowNodes] = useState<Node[]>([]);
-  const [flowEdges, setFlowEdges] = useState<Edge[]>([]);
+  const [showMiniMap, setShowMiniMap] = useState(true);
+  const [flowNodes, setFlowNodes, onNodesChange] = useNodesState<Node>([]);
+  const [flowEdges, setFlowEdges, onEdgesChange] = useEdgesState<Edge>([]);
 
   const { visibleNodes, visibleEdges } = useMemo(() => {
     if (mode === 'hld' && !expandAllHld) {
@@ -160,9 +162,7 @@ export const HldCanvas: React.FC<{
       return { visibleNodes: agg.nodes, visibleEdges: agg.edges };
     }
     const baseNodes =
-      mode === 'hld'
-        ? snapshot.nodes
-        : snapshot.nodes.filter((n) => n.loc > 0 || n.fanIn > 0 || n.fanOut > 0);
+      mode === 'hld' ? snapshot.nodes : snapshot.nodes.filter((n) => n.loc > 0 || n.fanIn > 0 || n.fanOut > 0);
     const ids = new Set(baseNodes.map((n) => n.id));
     return {
       visibleNodes: baseNodes,
@@ -183,13 +183,10 @@ export const HldCanvas: React.FC<{
         visibleNodes.map((n, idx) => ({
           id: n.id,
           type: 'hldCard',
+          initialWidth: 220,
+          initialHeight: 88,
           position: positions.get(n.id) ?? { x: (idx % 4) * 260, y: Math.floor(idx / 4) * 130 },
-          data: {
-            archNode: n,
-            mode,
-            diffStatus: diff?.nodes[n.id],
-            onSelect: onSelectNode
-          } satisfies HldNodeData
+          data: { archNode: n, mode, diffStatus: diff?.nodes[n.id], onSelect: onSelectNode } satisfies HldNodeData
         }))
       );
 
@@ -197,11 +194,7 @@ export const HldCanvas: React.FC<{
       setFlowEdges(
         visibleEdges.map((e) => {
           const stroke =
-            e.isCycle || e.isLayerViolation
-              ? 'var(--red)'
-              : e.isCriticalPath
-                ? 'var(--accent)'
-                : 'var(--muted)';
+            e.isCycle || e.isLayerViolation ? 'var(--red)' : e.isCriticalPath ? 'var(--accent)' : 'var(--muted)';
           const prefix = e.stepNumber ? `${e.stepNumber}. ` : '';
           const guard = e.authGuard ? ` [${e.authGuard}]` : '';
           const flag = e.isCycle ? ' (CYCLE!)' : e.isLayerViolation ? ' (LAYER SKIP)' : '';
@@ -229,34 +222,53 @@ export const HldCanvas: React.FC<{
     return () => {
       active = false;
     };
-  }, [visibleNodes, visibleEdges, mode, diff, onSelectNode]);
+  }, [visibleNodes, visibleEdges, mode, diff, onSelectNode, setFlowNodes, setFlowEdges]);
 
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-      {mode === 'hld' && snapshot.nodes.length > 24 ? (
-        <div style={{ position: 'absolute', top: 12, left: 12, zIndex: 10, display: 'flex', gap: 8 }}>
-          <button className={`btn ${!expandAllHld ? 'active' : ''}`} onClick={() => setExpandAllHld(false)}>
-            Subsystem HLD ({visibleNodes.length})
-          </button>
-          <button className={`btn ${expandAllHld ? 'active' : ''}`} onClick={() => setExpandAllHld(true)}>
-            All Files ({snapshot.nodes.length})
-          </button>
-        </div>
-      ) : null}
-      <ReactFlow nodes={flowNodes} edges={flowEdges} nodeTypes={nodeTypes} fitView>
+      <div style={{ position: 'absolute', top: 12, left: 12, zIndex: 10, display: 'flex', gap: 8 }}>
+        {mode === 'hld' && snapshot.nodes.length > 24 ? (
+          <>
+            <button className={`btn ${!expandAllHld ? 'active' : ''}`} onClick={() => setExpandAllHld(false)}>
+              Subsystem HLD ({visibleNodes.length})
+            </button>
+            <button className={`btn ${expandAllHld ? 'active' : ''}`} onClick={() => setExpandAllHld(true)}>
+              All Files ({snapshot.nodes.length})
+            </button>
+          </>
+        ) : null}
+        <button className={`btn ${showMiniMap ? 'active' : ''}`} onClick={() => setShowMiniMap((v) => !v)}>
+          {showMiniMap ? 'Hide Map' : 'Show Map'}
+        </button>
+      </div>
+      <ReactFlow
+        nodes={flowNodes}
+        edges={flowEdges}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        nodeTypes={nodeTypes}
+        fitView
+      >
         <Background color="var(--bg-grid)" gap={20} />
         <Controls />
-        <MiniMap
-          pannable
-          zoomable
-          maskColor="rgba(5, 7, 9, 0.7)"
-          nodeColor={(n) => {
-            const d = n.data as HldNodeData | undefined;
-            if (d?.archNode.healthStatus === 'FAIL') return '#f43f5e';
-            if (d?.archNode.healthStatus === 'WARN') return '#facc15';
-            return '#9fd0f0';
-          }}
-        />
+        {showMiniMap ? (
+          <MiniMap
+            pannable
+            zoomable
+            bgColor="var(--panel-2)"
+            maskColor="rgba(159, 208, 240, 0.14)"
+            maskStrokeColor="var(--accent)"
+            maskStrokeWidth={2}
+            nodeStrokeColor="var(--text)"
+            nodeStrokeWidth={2}
+            nodeColor={(n) => {
+              const d = n.data as HldNodeData | undefined;
+              if (d?.archNode.healthStatus === 'FAIL') return '#fb7185';
+              if (d?.archNode.healthStatus === 'WARN') return '#facc15';
+              return '#9fd0f0';
+            }}
+          />
+        ) : null}
       </ReactFlow>
     </div>
   );

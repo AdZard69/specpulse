@@ -4,8 +4,11 @@ import {
   Controls,
   Handle,
   MarkerType,
+  MiniMap,
   Position,
   ReactFlow,
+  useEdgesState,
+  useNodesState,
   type Edge,
   type Node,
   type NodeProps
@@ -133,8 +136,8 @@ export const UmlCanvas: React.FC<{
     [snapshot]
   );
   const [showProposed, setShowProposed] = useState(false);
-  const [flowNodes, setFlowNodes] = useState<Node[]>([]);
-  const [flowEdges, setFlowEdges] = useState<Edge[]>([]);
+  const [flowNodes, setFlowNodes, onNodesChange] = useNodesState<Node>([]);
+  const [flowEdges, setFlowEdges, onEdgesChange] = useEdgesState<Edge>([]);
 
   const activeClasses: ClassEntity[] = showProposed && targetPreview ? targetPreview.classes : snapshot.classes;
   const activeRelations: ClassRelation[] =
@@ -157,6 +160,8 @@ export const UmlCanvas: React.FC<{
         activeClasses.map((c, i) => ({
           id: c.id,
           type: 'umlCard',
+          initialWidth: 265,
+          initialHeight: 95 + Math.min(c.fields.length, 6) * 16 + Math.min(Math.max(c.methods.length, 1), 7) * 16,
           position: positions.get(c.id) ?? { x: (i % 3) * 300, y: Math.floor(i / 3) * 250 },
           data: {
             entity: c,
@@ -191,7 +196,7 @@ export const UmlCanvas: React.FC<{
     return () => {
       active = false;
     };
-  }, [activeClasses, activeRelations, diff, showProposed, onSelectClass]);
+  }, [activeClasses, activeRelations, diff, showProposed, onSelectClass, setFlowNodes, setFlowEdges]);
 
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
@@ -205,9 +210,27 @@ export const UmlCanvas: React.FC<{
           </button>
         </div>
       ) : null}
-      <ReactFlow nodes={flowNodes} edges={flowEdges} nodeTypes={nodeTypes} fitView>
+      <ReactFlow
+        nodes={flowNodes}
+        edges={flowEdges}
+        onNodesChange={onNodesChange}
+        onEdgesChange={onEdgesChange}
+        nodeTypes={nodeTypes}
+        fitView
+      >
         <Background color="var(--bg-grid)" gap={20} />
         <Controls />
+        <MiniMap
+          pannable
+          zoomable
+          bgColor="var(--panel-2)"
+          maskColor="rgba(159, 208, 240, 0.14)"
+          maskStrokeColor="var(--accent)"
+          maskStrokeWidth={2}
+          nodeStrokeColor="var(--text)"
+          nodeStrokeWidth={2}
+          nodeColor="#b69ef5"
+        />
       </ReactFlow>
     </div>
   );
