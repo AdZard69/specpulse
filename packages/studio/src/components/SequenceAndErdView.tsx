@@ -1,18 +1,21 @@
 import React, { useState } from 'react';
 import type { CommitSnapshot } from '@specpulse/schema';
+import type { StudioTheme } from '../themes/themeRegistry.js';
 import { TechIcon } from '../icons/TechIcon.js';
+import { SequenceDiagramCanvas } from './SequenceDiagramCanvas.js';
 
 export const SequenceAndErdView: React.FC<{
   snapshot: CommitSnapshot;
+  theme: StudioTheme;
   mode: 'sequence' | 'erd';
-}> = ({ snapshot, mode }) => {
+}> = ({ snapshot, theme, mode }) => {
   const [selectedSeqIdx, setSelectedSeqIdx] = useState(0);
 
   if (mode === 'sequence') {
     const flow = snapshot.sequences[selectedSeqIdx];
     return (
       <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 16 }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        <div className="sub-toolbar">
           {snapshot.sequences.map((seq, i) => (
             <button
               key={seq.id}
@@ -27,79 +30,37 @@ export const SequenceAndErdView: React.FC<{
         {!flow ? (
           <div className="card">No route or WebSocket sequence flows extracted in this snapshot.</div>
         ) : (
-          <div className="card" style={{ padding: 18 }}>
-            <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 14 }}>{flow.entrypoint}</div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
-              {flow.participants.map((p) => (
-                <div
-                  key={p.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    padding: '6px 12px',
-                    borderRadius: 8,
-                    border: '1px dashed var(--border-dashed)',
-                    background: 'var(--panel)'
-                  }}
-                >
-                  <TechIcon slug={p.iconSlug ?? p.kind} size={18} />
-                  <div>
-                    <div style={{ fontSize: 12, fontWeight: 700 }}>{p.label}</div>
-                    <div style={{ fontSize: 10, color: 'var(--muted)' }}>{p.kind}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {flow.hops.map((hop) => (
-                <div
-                  key={hop.step}
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: '32px 1fr auto',
-                    alignItems: 'center',
-                    gap: 10,
-                    padding: '8px 12px',
-                    borderRadius: 8,
-                    background: 'var(--panel)',
-                    border: '1px solid var(--border)'
-                  }}
-                >
-                  <span className="pill pill-accent">{hop.step}</span>
-                  <div>
-                    <div style={{ fontSize: 12.5, fontWeight: 600 }}>
-                      {hop.fromId} {hop.isAsync ? '-->>' : '->>'} {hop.toId}:{' '}
-                      <span style={{ color: 'var(--accent)' }}>{hop.label}</span>
-                    </div>
-                    <div style={{ fontSize: 10.5, color: 'var(--muted)', fontFamily: 'var(--font-mono)' }}>
-                      {hop.filePath}:{hop.line}
-                    </div>
-                  </div>
-                  {hop.guard ? <span className="pill pill-pass">{hop.guard}</span> : null}
-                </div>
-              ))}
-            </div>
-          </div>
+          <SequenceDiagramCanvas flow={flow} theme={theme} />
         )}
 
         {snapshot.states.length > 0 ? (
           <div className="card">
             <div style={{ fontWeight: 700, fontSize: 13.5, marginBottom: 10 }}>State Lifecycles</div>
-            {snapshot.states.map((sm) => (
-              <div key={sm.id} style={{ marginBottom: 10 }}>
-                <div style={{ fontWeight: 600, fontSize: 12, marginBottom: 6 }}>{sm.entityName}</div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-                  {sm.states.map((s, idx) => (
-                    <React.Fragment key={s}>
-                      <span className="pill pill-violet">{s}</span>
-                      {idx < sm.states.length - 1 ? <span style={{ color: 'var(--muted)' }}>-&gt;</span> : null}
-                    </React.Fragment>
-                  ))}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 12 }}>
+              {snapshot.states.map((sm) => (
+                <div
+                  key={sm.id}
+                  style={{
+                    padding: 10,
+                    border: '1px dashed var(--border-dashed)',
+                    borderRadius: 8,
+                    background: 'var(--panel)'
+                  }}
+                >
+                  <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 8, color: 'var(--violet)' }}>
+                    {sm.entityName}
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                    {sm.states.map((s, idx) => (
+                      <React.Fragment key={s}>
+                        <span className="pill pill-violet">{s}</span>
+                        {idx < sm.states.length - 1 ? <span style={{ color: 'var(--accent)', fontWeight: 700 }}>→</span> : null}
+                      </React.Fragment>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         ) : null}
       </div>
@@ -107,7 +68,7 @@ export const SequenceAndErdView: React.FC<{
   }
 
   return (
-    <div style={{ padding: 20, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
+    <div style={{ padding: 20, paddingTop: 58, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 14 }}>
       {snapshot.dataModels.length === 0 ? (
         <div className="card">No Prisma models detected in this snapshot.</div>
       ) : (

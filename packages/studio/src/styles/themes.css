@@ -131,6 +131,13 @@ body,
   opacity: 0.96;
 }
 
+.sub-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-right: 260px;
+}
+
 .btn {
   border: 1px solid var(--border);
   background: var(--panel-2);

@@ -234,7 +234,7 @@ export const App: React.FC = () => {
               />
             )}
             {sidePanel !== 'maximized' && (viewTab === 'sequence' || viewTab === 'erd') && (
-              <SequenceAndErdView snapshot={currentSnapshot} mode={viewTab} />
+              <SequenceAndErdView snapshot={currentSnapshot} theme={activeTheme} mode={viewTab} />
             )}
             {sidePanel !== 'maximized' && (viewTab === 'mermaid' || viewTab === 'templates') && (
               <MermaidAndTemplatesView snapshot={currentSnapshot} theme={activeTheme} mode={viewTab} />
