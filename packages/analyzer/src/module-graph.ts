@@ -23,14 +23,20 @@ export function collectSourceFiles(repoRoot: string): string[] {
         entry.name.startsWith('.') ||
         entry.name === 'node_modules' ||
         entry.name === 'dist' ||
-        entry.name === 'tests'
+        entry.name === 'tests' ||
+        entry.name === 'test' ||
+        entry.name === '__tests__' ||
+        entry.name === '__checks__'
       ) {
         continue;
       }
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         walk(full);
-      } else if (/\.(ts|tsx|js|mjs|cjs)$/.test(entry.name) && !/\.test\.|\.spec\.|\.d\.ts$/.test(entry.name)) {
+      } else if (
+        /\.(ts|tsx|js|mjs|cjs)$/.test(entry.name) &&
+        !/(\.test\.|\.spec\.|-spec\.|-test\.|\.d\.ts$)/i.test(entry.name)
+      ) {
         files.push(full);
       }
     }
@@ -93,10 +99,18 @@ function classifyNodeKind(relPath: string): { kind: ArchNode['kind']; groupBox: 
   return { kind: 'module', groupBox: 'Core Modules', iconSlug: 'typescript' };
 }
 
-function resolveImportTarget(sf: SourceFile, spec: string, fileSet: Set<string>): string | null {
-  if (!spec.startsWith('.')) return null;
-  const dir = path.dirname(sf.getFilePath());
-  const base = path.resolve(dir, spec).replace(/\.(js|ts|mjs)$/, '');
+function resolveImportTarget(sf: SourceFile, spec: string, fileSet: Set<string>, absRoot: string): string | null {
+  let rawBase: string | null = null;
+  if (spec.startsWith('.')) {
+    rawBase = path.resolve(path.dirname(sf.getFilePath()), spec);
+  } else if (spec.startsWith('@/') || spec.startsWith('~/')) {
+    const sub = spec.slice(2);
+    const srcCandidate = path.join(absRoot, 'src', sub);
+    rawBase = fs.existsSync(path.join(absRoot, 'src')) ? srcCandidate : path.join(absRoot, sub);
+  }
+  if (!rawBase) return null;
+
+  const base = rawBase.replace(/\.(js|ts|mjs)$/, '');
   for (const ext of ['.ts', '.tsx', '.js', '.mjs', '/index.ts', '/index.js']) {
     const candidate = `${base}${ext}`;
     if (fileSet.has(candidate)) return candidate;
@@ -140,7 +154,7 @@ export function buildModuleGraph(
     if (!fromNode) continue;
 
     for (const imp of sf.getImportDeclarations()) {
-      const targetPath = resolveImportTarget(sf, imp.getModuleSpecifierValue(), fileSet);
+      const targetPath = resolveImportTarget(sf, imp.getModuleSpecifierValue(), fileSet, absRoot);
       if (!targetPath) continue;
       const toNode = nodeByAbsPath.get(targetPath);
       if (!toNode || toNode.id === fromNode.id) continue;

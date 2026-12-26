@@ -33,7 +33,7 @@ const INFRA_CATALOG: InfraDescriptor[] = [
     iconSlug: 'redis',
     kind: 'cache',
     groupBox: 'Data & Storage',
-    depPatterns: [/^redis$/, /^ioredis$/, /^bullmq$/, /^@socket\.io\/redis-adapter$/],
+    depPatterns: [/^redis$/, /^ioredis$/, /^bullmq$/, /^@socket\.io\/redis-adapter$/, /throttler-storage-redis/],
     envPatterns: [/REDIS_URL/i]
   },
   {
@@ -42,7 +42,7 @@ const INFRA_CATALOG: InfraDescriptor[] = [
     iconSlug: 'rabbitmq',
     kind: 'queue',
     groupBox: 'Async & Workers',
-    depPatterns: [/^bullmq$/, /^bull$/, /^amqplib$/, /^@aws-sdk\/client-sqs$/]
+    depPatterns: [/^bullmq$/, /^bull$/, /^@nestjs\/bull$/, /^amqplib$/, /^@aws-sdk\/client-sqs$/]
   },
   {
     id: 'infra:socketio',
@@ -73,19 +73,24 @@ const INFRA_CATALOG: InfraDescriptor[] = [
 ];
 
 function readPkgDeps(repoRoot: string): Set<string> {
-  const pkgPath = path.join(repoRoot, 'package.json');
+  const pkgPaths = [
+    path.join(repoRoot, 'package.json'),
+    path.join(repoRoot, '..', '..', 'package.json'),
+    path.join(repoRoot, '..', '..', '..', 'package.json')
+  ];
   const deps = new Set<string>();
-  if (!fs.existsSync(pkgPath)) return deps;
-
-  try {
-    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as {
-      dependencies?: Record<string, string>;
-      devDependencies?: Record<string, string>;
-    };
-    for (const key of Object.keys(pkg.dependencies ?? {})) deps.add(key);
-    for (const key of Object.keys(pkg.devDependencies ?? {})) deps.add(key);
-  } catch {
-    return deps;
+  for (const pkgPath of pkgPaths) {
+    if (!fs.existsSync(pkgPath)) continue;
+    try {
+      const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8')) as {
+        dependencies?: Record<string, string>;
+        devDependencies?: Record<string, string>;
+      };
+      for (const key of Object.keys(pkg.dependencies ?? {})) deps.add(key);
+      for (const key of Object.keys(pkg.devDependencies ?? {})) deps.add(key);
+    } catch {
+      continue;
+    }
   }
   return deps;
 }
@@ -126,8 +131,11 @@ export function extractInfraSummary(repoRoot: string): InfraSummary {
 }
 
 export function buildDefaultLenses(snapshot: Omit<CommitSnapshot, 'lenses'>): DiagramLens[] {
+  const rankedModels = [...snapshot.dataModels].sort(
+    (a, b) => b.fields.filter((f) => f.relationTo).length - a.fields.filter((f) => f.relationTo).length
+  );
   const erdLines = ['erDiagram'];
-  for (const model of snapshot.dataModels.slice(0, 12)) {
+  for (const model of rankedModels.slice(0, 14)) {
     for (const f of model.fields) {
       if (f.relationTo) {
         erdLines.push(`  ${model.name} }o--|| ${f.relationTo} : "${f.name}"`);
@@ -141,8 +149,17 @@ export function buildDefaultLenses(snapshot: Omit<CommitSnapshot, 'lenses'>): Di
     erdLines.push('  }');
   }
 
+  const relDeg = new Map<string, number>();
+  for (const r of snapshot.classRelations) {
+    relDeg.set(r.fromClassId, (relDeg.get(r.fromClassId) ?? 0) + 1);
+    relDeg.set(r.toClassId, (relDeg.get(r.toClassId) ?? 0) + 1);
+  }
+  const topClasses = [...snapshot.classes]
+    .sort((a, b) => (relDeg.get(b.id) ?? 0) - (relDeg.get(a.id) ?? 0))
+    .slice(0, 16);
+  const pickedIds = new Set(topClasses.map((c) => c.id));
   const classLines = ['classDiagram'];
-  for (const cls of snapshot.classes.slice(0, 14)) {
+  for (const cls of topClasses) {
     classLines.push(`  class ${cls.name} {`);
     if (cls.patternTag) classLines.push(`    <<${cls.patternTag}>>`);
     for (const f of cls.fields.slice(0, 5)) {
@@ -153,8 +170,9 @@ export function buildDefaultLenses(snapshot: Omit<CommitSnapshot, 'lenses'>): Di
     }
     classLines.push('  }');
   }
-  const classNameById = new Map(snapshot.classes.map((c) => [c.id, c.name]));
-  for (const rel of snapshot.classRelations.slice(0, 20)) {
+  const classNameById = new Map(topClasses.map((c) => [c.id, c.name]));
+  for (const rel of snapshot.classRelations) {
+    if (!pickedIds.has(rel.fromClassId) || !pickedIds.has(rel.toClassId)) continue;
     const from = classNameById.get(rel.fromClassId);
     const to = classNameById.get(rel.toClassId);
     if (!from || !to) continue;
@@ -248,16 +266,19 @@ function sanitizeId(value: string): string {
 }
 
 function buildFlowchartMermaid(nodes: ArchNode[], edges: ArchEdge[]): string {
+  const topNodes = [...nodes]
+    .sort((a, b) => (b.fanIn + b.fanOut + (b.loc === 0 ? 40 : 0)) - (a.fanIn + a.fanOut + (a.loc === 0 ? 40 : 0)))
+    .slice(0, 16);
   const lines = ['flowchart LR'];
-  for (const node of nodes.slice(0, 18)) {
+  for (const node of topNodes) {
     lines.push(`  ${sanitizeId(node.id)}["${node.label}"]`);
   }
-  const visible = new Set(nodes.slice(0, 18).map((n) => n.id));
-  for (const edge of edges.slice(0, 28)) {
-    if (!visible.has(edge.fromId) || !visible.has(edge.toId)) continue;
-    lines.push(
-      `  ${sanitizeId(edge.fromId)} -->|${edge.protocol}| ${sanitizeId(edge.toId)}`
-    );
+  const visible = new Set(topNodes.map((n) => n.id));
+  let edgeCount = 0;
+  for (const edge of edges) {
+    if (edgeCount >= 28 || !visible.has(edge.fromId) || !visible.has(edge.toId) || edge.fromId === edge.toId) continue;
+    lines.push(`  ${sanitizeId(edge.fromId)} -->|${edge.protocol}| ${sanitizeId(edge.toId)}`);
+    edgeCount++;
   }
   return lines.join('\n');
 }

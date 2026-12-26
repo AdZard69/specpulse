@@ -96,3 +96,27 @@ export default router;
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test('analyzer extracts NestJS DI edges, decorator sequences, and monorepo parent schema.prisma', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'specpulse-nest-'));
+  try {
+    const apiDir = path.join(tmpDir, 'apps', 'api');
+    fs.mkdirSync(path.join(tmpDir, 'packages', 'prisma'), { recursive: true });
+    fs.mkdirSync(path.join(apiDir, 'src', 'modules', 'bookings'), { recursive: true });
+    fs.writeFileSync(path.join(apiDir, 'package.json'), JSON.stringify({ name: 'nest-api', dependencies: { '@nestjs/bull': '^10.0.0' } }));
+    fs.writeFileSync(path.join(tmpDir, 'packages', 'prisma', 'schema.prisma'), 'model Booking {\n  id String @id\n}\n');
+    fs.writeFileSync(path.join(apiDir, 'src', 'modules', 'bookings', 'bookings.service.ts'), 'export class BookingsService {\n  async list() { return []; }\n}\n');
+    fs.writeFileSync(
+      path.join(apiDir, 'src', 'modules', 'bookings', 'bookings.controller.ts'),
+      `import { BookingsService } from '@/modules/bookings/bookings.service';\n@Controller('/v2/bookings')\n@UseGuards(ApiAuthGuard)\nexport class BookingsController {\n  constructor(private readonly bookingsService: BookingsService) {}\n  @Get('/')\n  async findAll() { return this.bookingsService.list(); }\n}\n`
+    );
+
+    const snapshot = await analyzeRepository(apiDir, { workingTree: true });
+    assert.equal(snapshot.dataModels.length, 1);
+    assert.ok(snapshot.classRelations.some((r) => r.kind === 'injects' && r.label === 'DI'));
+    assert.ok(snapshot.sequences.some((s) => s.entrypoint === 'GET /v2/bookings'));
+    assert.ok(snapshot.nodes.some((n) => n.id === 'infra:queue'));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});

@@ -45,6 +45,18 @@ export function inferOopRelations(
     const localClasses = classes.filter((c) => c.filePath === relPath);
     if (localClasses.length === 0) continue;
 
+    for (const clsDecl of sf.getClasses()) {
+      const fromCls = localClasses.find((c) => c.name === clsDecl.getName());
+      if (!fromCls) continue;
+      for (const ctor of clsDecl.getConstructors()) {
+        for (const param of ctor.getParameters()) {
+          const typeName = param.getTypeNode()?.getText().replace(/[\[\]?<>]/g, ' ').trim().split(/\s+/)[0];
+          if (!typeName) continue;
+          for (const target of byName.get(typeName) ?? []) addRel(fromCls.id, target.id, 'injects', 'DI');
+        }
+      }
+    }
+
     for (const expr of sf.getDescendantsOfKind(SyntaxKind.NewExpression)) {
       const targetName = expr.getExpression().getText();
       const enclosingCls = expr.getFirstAncestorByKind(SyntaxKind.ClassDeclaration)?.getName();

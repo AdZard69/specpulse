@@ -24,11 +24,12 @@ function buildRouteSequence(
   middlewares: string[],
   handlerText: string,
   guard: string | undefined,
-  touchesData: boolean
+  touchesData: boolean,
+  controllerLabel?: string
 ): SequenceFlow {
   const participants: SequenceFlow['participants'] = [
     { id: 'client', label: 'Client', kind: 'client', iconSlug: 'react' },
-    { id: 'route', label: routeLabel, kind: 'route', iconSlug: 'express' }
+    { id: 'route', label: routeLabel, kind: 'route', iconSlug: controllerLabel ? 'nestjs' : 'express' }
   ];
   const hops: SequenceFlow['hops'] = [
     { step: 1, fromId: 'client', toId: 'route', label: routeLabel, isAsync: false, filePath: relPath, line }
@@ -43,7 +44,7 @@ function buildRouteSequence(
       step: seqStep++,
       fromId: prevId,
       toId: 'mw',
-      label: middlewares.join(', '),
+      label: middlewares.join(', ') || guard,
       isAsync: false,
       guard,
       filePath: relPath,
@@ -52,7 +53,7 @@ function buildRouteSequence(
     prevId = 'mw';
   }
 
-  const targetController = handlerText.split('.')[0].replace(/[^a-zA-Z0-9_]/g, '') || 'Handler';
+  const targetController = controllerLabel ?? (handlerText.split('.')[0].replace(/[^a-zA-Z0-9_]/g, '') || 'Handler');
   participants.push({ id: 'ctrl', label: targetController, kind: 'controller', iconSlug: 'nodedotjs' });
   hops.push({
     step: seqStep++,
@@ -80,6 +81,52 @@ function buildRouteSequence(
   return { id: `seq:${relPath}:${line}`, entrypoint: routeLabel, participants, hops };
 }
 
+function extractNestControllerPath(clsText: string): string {
+  const pathProp = clsText.match(/path\s*:\s*['"`]([^'"`]+)['"`]/);
+  if (pathProp) return pathProp[1];
+  const direct = clsText.match(/@Controller\(\s*['"`]([^'"`]+)['"`]/);
+  return direct ? direct[1] : '';
+}
+
+function extractNestDecoratorRoutes(
+  sf: SourceFile,
+  relPath: string,
+  touchesData: boolean,
+  sequences: SequenceFlow[]
+): void {
+  if (!/\.controller\./i.test(relPath) && !/@Controller\b/.test(sf.getText())) return;
+  let perFileSeq = 0;
+
+  for (const cls of sf.getClasses()) {
+    const ctrlDec = cls.getDecorators().find((d) => d.getName() === 'Controller');
+    if (!ctrlDec) continue;
+    const basePath = extractNestControllerPath(ctrlDec.getText()).replace(/\/$/, '');
+    const clsGuards = cls.getDecorators().filter((d) => d.getName() === 'UseGuards').map((d) => d.getText());
+    const clsName = cls.getName() ?? 'Controller';
+
+    for (const method of cls.getMethods()) {
+      if (sequences.length >= 24 || perFileSeq >= 2) break;
+      const httpDec = method.getDecorators().find((d) => HTTP_METHODS.has(d.getName().toLowerCase()));
+      if (!httpDec) continue;
+      const verb = httpDec.getName().toUpperCase();
+      const rawArg = httpDec.getArguments()[0]?.getText().replace(/['"`]/g, '') ?? '';
+      const subPath = rawArg && !rawArg.startsWith('/') ? `/${rawArg}` : rawArg;
+      const rawPath = `/${`${basePath}${subPath}`.replace(/^\/+/, '')}`.replace(/\/+/g, '/');
+      const fullPath = rawPath.length > 1 ? rawPath.replace(/\/+$/, '') : rawPath;
+      const mGuards = method.getDecorators().filter((d) => d.getName() === 'UseGuards').map((d) => d.getText());
+      const allGuards = [...clsGuards, ...mGuards];
+      const guard = allGuards.length > 0 ? inferGuardName(allGuards.join(' ')) ?? 'AuthGuard' : undefined;
+      const serviceCall = method.getText().match(/this\.(\w+Service|\w+Repository)\.(\w+)/);
+      const handlerLabel = serviceCall ? `${serviceCall[1]}.${serviceCall[2]}` : `${clsName}.${method.getName()}`;
+
+      sequences.push(
+        buildRouteSequence(relPath, method.getStartLineNumber(), `${verb} ${fullPath}`, allGuards, handlerLabel, guard, touchesData, clsName)
+      );
+      perFileSeq++;
+    }
+  }
+}
+
 export function extractExpressAndSocketFlows(
   repoRoot: string,
   sourceFiles: SourceFile[],
@@ -102,7 +149,7 @@ export function extractExpressAndSocketFlows(
   for (const sf of orderedFiles) {
     const relPath = path.relative(repoRoot, sf.getFilePath()).replace(/\\/g, '/');
     const sourceNode = nodeByPath.get(relPath);
-    const isRouteFile = /route/i.test(relPath) || relPath.endsWith('routes.js') || relPath.endsWith('routes.ts');
+    const isRouteFile = /route|controller/i.test(relPath) || relPath.endsWith('routes.js') || relPath.endsWith('routes.ts');
     const isSocketFile = /socket/i.test(relPath);
 
     if (!isRouteFile && !isSocketFile) continue;
@@ -110,6 +157,7 @@ export function extractExpressAndSocketFlows(
     let perFileSeq = 0;
     const sfText = sf.getText();
     const touchesData = /prisma|Service|Repository|Store/i.test(sfText);
+    if (/controller/i.test(relPath)) extractNestDecoratorRoutes(sf, relPath, touchesData, sequences);
 
     for (const call of sf.getDescendantsOfKind(SyntaxKind.CallExpression)) {
       const exprText = call.getExpression().getText();

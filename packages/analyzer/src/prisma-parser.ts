@@ -11,10 +11,23 @@ export interface PrismaParseResult {
 function findPrismaSchema(repoRoot: string): string | null {
   const candidates = [
     path.join(repoRoot, 'prisma', 'schema.prisma'),
-    path.join(repoRoot, 'schema.prisma')
+    path.join(repoRoot, 'schema.prisma'),
+    path.join(repoRoot, 'packages', 'prisma', 'schema.prisma'),
+    path.join(repoRoot, '..', 'prisma', 'schema.prisma'),
+    path.join(repoRoot, '..', '..', 'packages', 'prisma', 'schema.prisma'),
+    path.join(repoRoot, '..', '..', '..', 'packages', 'prisma', 'schema.prisma')
   ];
+  for (const dirName of ['packages', 'apps']) {
+    const subRoot = path.join(repoRoot, dirName);
+    if (!fs.existsSync(subRoot)) continue;
+    for (const entry of fs.readdirSync(subRoot, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue;
+      candidates.push(path.join(subRoot, entry.name, 'prisma', 'schema.prisma'));
+      candidates.push(path.join(subRoot, entry.name, 'schema.prisma'));
+    }
+  }
   for (const candidate of candidates) {
-    if (fs.existsSync(candidate)) return candidate;
+    if (fs.existsSync(candidate)) return path.resolve(candidate);
   }
   return null;
 }
