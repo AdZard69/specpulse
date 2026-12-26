@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { ArchNode, ClassEntity, CommitSnapshot, SnapshotDiff } from '@specpulse/schema';
+import type { CommitSnapshot, SnapshotDiff } from '@specpulse/schema';
 import { CommitSliderCard } from './CommitSliderCard.js';
 import type { GitHistoryResponse } from '../utils/gitHistoryApi.js';
 
@@ -14,8 +14,6 @@ export const Sidebar: React.FC<{
   snapshot: CommitSnapshot;
   compareSnapshot: CommitSnapshot | null;
   diff: SnapshotDiff | null;
-  selectedNode: ArchNode | null;
-  selectedClass: ClassEntity | null;
   gitHistory: GitHistoryResponse | null;
   analyzingHistory: boolean;
   onAnalyzeHistory: (payload: { count?: number; shas?: string[] }) => Promise<void>;
@@ -23,7 +21,7 @@ export const Sidebar: React.FC<{
   onChangeMode: (mode: PanelMode) => void;
 }> = ({
   snapshots, selectedIdx, compareIdx, onSelectIdx, onCompareIdx, snapshot, compareSnapshot,
-  diff, selectedNode, selectedClass, gitHistory, analyzingHistory, onAnalyzeHistory, panelMode, onChangeMode
+  diff, gitHistory, analyzingHistory, onAnalyzeHistory, panelMode, onChangeMode
 }) => {
   const [tab, setTab] = useState<'resolve' | 'findings' | 'decisions'>('resolve');
   const [sevFilter, setSevFilter] = useState<'ALL' | 'FAIL' | 'WARN'>('ALL');
@@ -37,13 +35,6 @@ export const Sidebar: React.FC<{
     window.setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1200);
   };
 
-  const inspectedPath = (selectedClass?.filePath ?? selectedNode?.filePath) || '';
-  const inspectedLoc = inspectedPath
-    ? `${inspectedPath}${selectedClass?.lineStart ? `:${selectedClass.lineStart}` : ''}`
-    : '';
-  const inspectedFindings = inspectedPath
-    ? snapshot.findings.filter((f) => f.filePath === inspectedPath)
-    : [];
   const ruleIds = Array.from(new Set(snapshot.findings.map((f) => f.ruleId))).sort();
   const qLower = findingQuery.trim().toLowerCase();
   const filteredFindings = snapshot.findings.filter((f) => {
@@ -93,43 +84,6 @@ export const Sidebar: React.FC<{
         analyzingHistory={analyzingHistory}
         onAnalyzeHistory={onAnalyzeHistory}
       />
-
-      {selectedClass || selectedNode ? (
-        <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-            <span style={{ fontWeight: 700, fontSize: 12 }}>
-              Inspector: {selectedClass?.name ?? selectedNode?.label}
-            </span>
-            {inspectedLoc ? (
-              <button className="btn" style={{ padding: '2px 7px', fontSize: 10 }} onClick={() => copyText('insp', inspectedLoc)}>
-                {copiedKey === 'insp' ? 'Copied' : 'Copy path'}
-              </button>
-            ) : null}
-          </div>
-          <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--accent)', wordBreak: 'break-all' }}>
-            {inspectedLoc || 'Infrastructure'}
-          </div>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
-            {selectedClass?.patternTag ? (
-              <span className="pill pill-violet">Pattern: {selectedClass.patternTag}</span>
-            ) : null}
-            {selectedNode?.loc ? <span className="pill">{selectedNode.loc} LOC</span> : null}
-            {selectedClass ? <span className="pill">{selectedClass.methods.length} methods</span> : null}
-            {inspectedFindings.length > 0 ? (
-              <span className="pill pill-fail">{inspectedFindings.length} rule hits</span>
-            ) : null}
-          </div>
-          {inspectedFindings.length > 0 ? (
-            <div style={{ marginTop: 6, display: 'flex', flexDirection: 'column', gap: 4 }}>
-              {inspectedFindings.slice(0, 3).map((f) => (
-                <div key={f.id} style={{ fontSize: 10.5, color: 'var(--muted)', borderTop: '1px solid var(--border)', paddingTop: 4 }}>
-                  <strong style={{ color: f.severity === 'FAIL' ? 'var(--red)' : 'var(--amber)' }}>{f.ruleId}</strong>: {f.message}
-                </div>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
 
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         <button className={`btn ${tab === 'resolve' ? 'active' : ''}`} onClick={() => setTab('resolve')}>

@@ -22,13 +22,12 @@ const BADGE_CHAR: Record<ClassEntity['stereotype'], string> = {
 };
 
 const UmlClassCard: React.FC<NodeProps> = ({ data }) => {
-  const { entity, diffStatus, onSelect } = data as UmlNodeData;
+  const { entity, diffStatus } = data as UmlNodeData;
   const ring = diffColor(diffStatus);
   const isGod = entity.patternTag === 'GodClass' || entity.loc > 300;
 
   return (
     <div
-      onClick={() => onSelect(entity)}
       style={{
         width: 265,
         background: 'var(--panel)',
@@ -116,6 +115,9 @@ export const UmlCanvas: React.FC<{
   const [flowNodes, setFlowNodes, onNodesChange] = useNodesState<Node>([]);
   const [flowEdges, setFlowEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const rfRef = useRef<ReactFlowInstance | null>(null);
+  const onSelectRef = useRef(onSelectClass);
+  onSelectRef.current = onSelectClass;
+  const lastFitKeyRef = useRef('');
 
   const moduleGroups = useMemo(() => {
     const counts = new Map<string, number>();
@@ -170,7 +172,7 @@ export const UmlCanvas: React.FC<{
           data: {
             entity: c,
             diffStatus: showProposed ? 'added' : diff?.classes[c.id],
-            onSelect: onSelectClass
+            onSelect: (picked: ClassEntity) => onSelectRef.current(picked)
           } satisfies UmlNodeData
         }))
       );
@@ -195,20 +197,24 @@ export const UmlCanvas: React.FC<{
           };
         })
       );
-      requestAnimationFrame(() => rfRef.current?.fitView({ padding: 0.14, duration: 150 }));
+      const fitKey = `${snapshot.commitSha}:${moduleFilter}:${patternFilter}:${showProposed}:${classQuery}:${activeClasses.length}`;
+      if (lastFitKeyRef.current !== fitKey) {
+        lastFitKeyRef.current = fitKey;
+        requestAnimationFrame(() => rfRef.current?.fitView({ padding: 0.14, duration: 150 }));
+      }
     });
 
     return () => {
       active = false;
     };
-  }, [activeClasses, activeRelations, diff, showProposed, theme, onSelectClass, setFlowNodes, setFlowEdges]);
+  }, [activeClasses, activeRelations, diff, showProposed, theme, moduleFilter, patternFilter, classQuery, setFlowNodes, setFlowEdges]);
 
   const bgVariant =
     gridStyle === 'lines' ? BackgroundVariant.Lines : gridStyle === 'cross' ? BackgroundVariant.Cross : BackgroundVariant.Dots;
 
   return (
     <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-      <div className="sub-toolbar" style={{ padding: '10px 260px 10px 14px', borderBottom: '1px solid var(--border)', background: 'var(--panel)', alignItems: 'center' }}>
+      <div className="sub-toolbar" style={{ padding: '10px 360px 10px 14px', borderBottom: '1px solid var(--border)', background: 'var(--panel)', alignItems: 'center' }}>
         <input
           type="text"
           placeholder="Search class / pattern..."
@@ -264,6 +270,7 @@ export const UmlCanvas: React.FC<{
           nodes={flowNodes}
           edges={flowEdges}
           onInit={(inst) => { rfRef.current = inst; }}
+          onNodeClick={(_e, node) => onSelectRef.current((node.data as UmlNodeData).entity)}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           nodeTypes={nodeTypes}

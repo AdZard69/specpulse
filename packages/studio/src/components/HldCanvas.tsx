@@ -18,14 +18,13 @@ interface HldNodeData extends Record<string, unknown> {
 }
 
 const HldNodeCard: React.FC<NodeProps> = ({ data }) => {
-  const { archNode, mode, diffStatus, dimmed, onSelect } = data as HldNodeData;
+  const { archNode, mode, diffStatus, dimmed } = data as HldNodeData;
   const ring = diffColor(diffStatus);
   const healthColor =
     archNode.healthStatus === 'FAIL' ? 'var(--red)' : archNode.healthStatus === 'WARN' ? 'var(--amber)' : 'var(--green)';
 
   return (
     <div
-      onClick={() => onSelect(archNode)}
       style={{
         width: 220,
         opacity: dimmed ? 0.25 : 1,
@@ -94,6 +93,9 @@ export const HldCanvas: React.FC<{
   const [flowNodes, setFlowNodes, onNodesChange] = useNodesState<Node>([]);
   const [flowEdges, setFlowEdges, onEdgesChange] = useEdgesState<Edge>([]);
   const rfRef = useRef<ReactFlowInstance | null>(null);
+  const onSelectRef = useRef(onSelectNode);
+  onSelectRef.current = onSelectNode;
+  const lastFitKeyRef = useRef('');
 
   useEffect(() => {
     setEdgeMode(mode === 'hld' ? 'clean' : 'all');
@@ -162,7 +164,7 @@ export const HldCanvas: React.FC<{
             mode,
             diffStatus: diff?.nodes[n.id],
             dimmed: Boolean(query) && !matchedIds.has(n.id),
-            onSelect: onSelectNode
+            onSelect: (picked: ArchNode) => onSelectRef.current(picked)
           } satisfies HldNodeData
         }))
       );
@@ -196,20 +198,24 @@ export const HldCanvas: React.FC<{
           };
         })
       );
-      setTimeout(() => rfRef.current?.fitView({ padding: 0.12, duration: 150 }), 80);
+      const fitKey = `${snapshot.commitSha}:${mode}:${expandAllHld}:${edgeMode}:${visibleNodes.length}`;
+      if (lastFitKeyRef.current !== fitKey) {
+        lastFitKeyRef.current = fitKey;
+        setTimeout(() => rfRef.current?.fitView({ padding: 0.12, duration: 150 }), 80);
+      }
     });
 
     return () => {
       active = false;
     };
-  }, [visibleNodes, visibleEdges, mode, expandAllHld, edgeMode, diff, animateEdges, theme, query, onSelectNode, setFlowNodes, setFlowEdges]);
+  }, [visibleNodes, visibleEdges, mode, expandAllHld, edgeMode, diff, animateEdges, theme, query, setFlowNodes, setFlowEdges]);
 
   const bgVariant =
     gridStyle === 'lines' ? BackgroundVariant.Lines : gridStyle === 'cross' ? BackgroundVariant.Cross : BackgroundVariant.Dots;
 
   return (
     <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
-      <div className="sub-toolbar" style={{ padding: '10px 260px 10px 14px', borderBottom: '1px solid var(--border)', background: 'var(--panel)', alignItems: 'center' }}>
+      <div className="sub-toolbar" style={{ padding: '10px 360px 10px 14px', borderBottom: '1px solid var(--border)', background: 'var(--panel)', alignItems: 'center' }}>
         <input
           type="text"
           placeholder="Focus node/module..."
@@ -245,6 +251,7 @@ export const HldCanvas: React.FC<{
           nodes={flowNodes}
           edges={flowEdges}
           onInit={(inst) => { rfRef.current = inst; }}
+          onNodeClick={(_e, node) => onSelectRef.current((node.data as HldNodeData).archNode)}
           onNodesChange={onNodesChange}
           onEdgesChange={onEdgesChange}
           nodeTypes={nodeTypes}

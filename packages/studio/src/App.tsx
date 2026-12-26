@@ -5,6 +5,7 @@ import { UmlCanvas } from './components/UmlCanvas.js';
 import { SequenceAndErdView } from './components/SequenceAndErdView.js';
 import { MermaidAndTemplatesView } from './components/MermaidAndTemplatesView.js';
 import { LegendOverlay } from './components/LegendOverlay.js';
+import { LeftInspectorPanel } from './components/LeftInspectorPanel.js';
 import { Sidebar, type PanelMode } from './components/Sidebar.js';
 import { ThemeStudioModal } from './components/ThemeStudioModal.js';
 import {
@@ -35,11 +36,37 @@ export const App: React.FC = () => {
   const [prefs, setPrefs] = useState<StudioPrefs>(loadStudioPrefs);
   const [themeModalOpen, setThemeModalOpen] = useState(false);
   const [topPanel, setTopPanel] = useState<PanelMode>('normal');
+  const [leftPanel, setLeftPanel] = useState<PanelMode>('minimized');
   const [sidePanel, setSidePanel] = useState<PanelMode>('normal');
   const [selectedNode, setSelectedNode] = useState<ArchNode | null>(null);
   const [selectedClass, setSelectedClass] = useState<ClassEntity | null>(null);
   const [gitHistory, setGitHistory] = useState<GitHistoryResponse | null>(null);
   const [analyzingHistory, setAnalyzingHistory] = useState(false);
+
+  const pickNode = useCallback((node: ArchNode) => {
+    setSelectedNode(node);
+    setSelectedClass(null);
+    setLeftPanel((m) => (m === 'maximized' ? 'maximized' : 'normal'));
+  }, []);
+
+  const pickClass = useCallback((cls: ClassEntity) => {
+    setSelectedClass(cls);
+    setSelectedNode(null);
+    setLeftPanel((m) => (m === 'maximized' ? 'maximized' : 'normal'));
+  }, []);
+
+  const handleAnalyzeHistory = useCallback(async (payload: { count?: number; shas?: string[] }) => {
+    setAnalyzingHistory(true);
+    const updated = await triggerHistoryAnalyze(payload);
+    const freshCommits = await fetchGitHistory();
+    if (freshCommits) setGitHistory(freshCommits);
+    if (updated && updated.length > 0) {
+      setSnapshots(updated);
+      setSelectedIdx(updated.length - 1);
+      setCompareIdx(updated.length > 1 ? updated.length - 2 : null);
+    }
+    setAnalyzingHistory(false);
+  }, []);
 
   const activeTheme = useMemo(() => getThemeById(prefs.themeId), [prefs.themeId]);
   const themeVars = useMemo(() => getThemeCssVars(activeTheme, prefs), [activeTheme, prefs]);
@@ -128,9 +155,16 @@ export const App: React.FC = () => {
     [compareSnapshot, currentSnapshot]
   );
 
+  const hasSelection = Boolean(selectedNode || selectedClass);
   const shellRows = topPanel === 'minimized' ? '0px 1fr' : 'auto 1fr';
-  const workCols = sidePanel === 'minimized' ? '1fr 0px' : sidePanel === 'maximized' ? '0px 1fr' : '1fr 370px';
+  const workCols =
+    leftPanel === 'maximized' && hasSelection
+      ? '1fr 0px 0px'
+      : sidePanel === 'maximized'
+        ? '0px 0px 1fr'
+        : `${leftPanel === 'normal' && hasSelection ? '340px' : '0px'} 1fr ${sidePanel === 'normal' ? '370px' : '0px'}`;
   const isSketch = activeTheme.category === 'sketch' || prefs.radiusStyle === 'sketch';
+  const showCenter = !(leftPanel === 'maximized' && hasSelection) && sidePanel !== 'maximized';
 
   return (
     <div className="studio-shell" data-sketch={isSketch} style={{ ...themeStyle, gridTemplateRows: shellRows }}>
@@ -192,9 +226,19 @@ export const App: React.FC = () => {
           </button>
         ) : null}
 
+        <LeftInspectorPanel
+          snapshot={currentSnapshot}
+          selectedNode={selectedNode}
+          selectedClass={selectedClass}
+          panelMode={leftPanel}
+          onChangeMode={setLeftPanel}
+          onSelectNode={pickNode}
+          onSelectClass={pickClass}
+          onClear={() => { setSelectedNode(null); setSelectedClass(null); setLeftPanel('minimized'); }}
+        />
+
         <main className="main-pane">
-          {/* Separated Theme Studio Trigger (decoupled from top navbar) */}
-          {sidePanel !== 'maximized' ? (
+          {showCenter ? (
             <div style={{ position: 'absolute', top: 12, right: 14, zIndex: 35, display: 'flex', gap: 6, alignItems: 'center' }}>
               <button className="btn" onClick={() => setThemeModalOpen(true)} title="Open Theme & Developer UX Studio">
                 <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 99, background: activeTheme.tokens.accent, marginRight: 6 }} />
@@ -208,73 +252,41 @@ export const App: React.FC = () => {
             </div>
           ) : null}
 
+          {showCenter && leftPanel === 'minimized' && hasSelection ? (
+            <button className="btn active legend-floating" style={{ bottom: 14, left: 56 }} onClick={() => setLeftPanel('normal')} title="Open selected element details">
+              ▸ {selectedClass?.name ?? selectedNode?.label}
+            </button>
+          ) : null}
+
           <div className="main-scroll">
-            {sidePanel !== 'maximized' && (viewTab === 'hld' || viewTab === 'coupling') && (
-              <HldCanvas
-                snapshot={currentSnapshot}
-                diff={diff}
-                mode={viewTab}
-                gridStyle={prefs.gridStyle}
-                animateEdges={prefs.animateEdges}
-                theme={activeTheme}
-                onSelectNode={(node) => { setSelectedNode(node); setSelectedClass(null); }}
-              />
+            {showCenter && (viewTab === 'hld' || viewTab === 'coupling') && (
+              <HldCanvas snapshot={currentSnapshot} diff={diff} mode={viewTab} gridStyle={prefs.gridStyle} animateEdges={prefs.animateEdges} theme={activeTheme} onSelectNode={pickNode} />
             )}
-            {sidePanel !== 'maximized' && viewTab === 'uml' && (
-              <UmlCanvas
-                snapshot={currentSnapshot}
-                diff={diff}
-                gridStyle={prefs.gridStyle}
-                theme={activeTheme}
-                onSelectClass={(cls) => { setSelectedClass(cls); setSelectedNode(null); }}
-              />
+            {showCenter && viewTab === 'uml' && (
+              <UmlCanvas snapshot={currentSnapshot} diff={diff} gridStyle={prefs.gridStyle} theme={activeTheme} onSelectClass={pickClass} />
             )}
-            {sidePanel !== 'maximized' && (viewTab === 'sequence' || viewTab === 'erd') && (
+            {showCenter && (viewTab === 'sequence' || viewTab === 'erd') && (
               <SequenceAndErdView snapshot={currentSnapshot} theme={activeTheme} mode={viewTab} />
             )}
-            {sidePanel !== 'maximized' && (viewTab === 'mermaid' || viewTab === 'templates') && (
+            {showCenter && (viewTab === 'mermaid' || viewTab === 'templates') && (
               <MermaidAndTemplatesView snapshot={currentSnapshot} theme={activeTheme} mode={viewTab} />
             )}
           </div>
-          {sidePanel !== 'maximized' ? <LegendOverlay viewTab={viewTab} /> : null}
+          {showCenter ? <LegendOverlay viewTab={viewTab} /> : null}
         </main>
 
         <Sidebar
-          snapshots={snapshots}
-          selectedIdx={selectedIdx}
-          compareIdx={compareIdx}
-          onSelectIdx={setSelectedIdx}
-          onCompareIdx={setCompareIdx}
-          snapshot={currentSnapshot}
-          compareSnapshot={compareSnapshot}
-          diff={diff}
-          selectedNode={selectedNode}
-          selectedClass={selectedClass}
-          gitHistory={gitHistory}
-          analyzingHistory={analyzingHistory}
-          onAnalyzeHistory={async (payload) => {
-            setAnalyzingHistory(true);
-            const updated = await triggerHistoryAnalyze(payload);
-            const freshCommits = await fetchGitHistory();
-            if (freshCommits) setGitHistory(freshCommits);
-            if (updated && updated.length > 0) {
-              setSnapshots(updated);
-              setSelectedIdx(updated.length - 1);
-              setCompareIdx(updated.length > 1 ? updated.length - 2 : null);
-            }
-            setAnalyzingHistory(false);
-          }}
-          panelMode={sidePanel}
+          snapshots={snapshots} selectedIdx={selectedIdx} compareIdx={compareIdx}
+          onSelectIdx={setSelectedIdx} onCompareIdx={setCompareIdx}
+          snapshot={currentSnapshot} compareSnapshot={compareSnapshot} diff={diff}
+          gitHistory={gitHistory} analyzingHistory={analyzingHistory}
+          onAnalyzeHistory={handleAnalyzeHistory}
+          panelMode={leftPanel === 'maximized' && hasSelection ? 'minimized' : sidePanel}
           onChangeMode={setSidePanel}
         />
       </div>
 
-      <ThemeStudioModal
-        open={themeModalOpen}
-        prefs={prefs}
-        onUpdatePrefs={updatePrefs}
-        onClose={() => setThemeModalOpen(false)}
-      />
+      <ThemeStudioModal open={themeModalOpen} prefs={prefs} onUpdatePrefs={updatePrefs} onClose={() => setThemeModalOpen(false)} />
     </div>
   );
 };
