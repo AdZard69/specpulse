@@ -12,10 +12,10 @@ AI coding agents and fast-moving teams make it easy to ship working endpoints—
 **SpecPulse inspects your real codebase statically in seconds—using 0 LLM tokens**—and renders one unified interactive Studio for HLD topology, module coupling, OOP/UML hierarchies, HTTP & WebSocket sequence lifelines, Prisma ERDs, Mermaid lenses, and ranked refactoring slices backed by Git commit history.
 
 <p align="center">
-  <img src="./docs/screenshots/01-hld-control-plane.png" alt="SpecPulse Clean 3-Tier HLD analyzing calcom/cal.com into PostgreSQL, Redis, Async Queue, and Payment Gateway with Refactor Slices" width="100%" />
+  <img src="./docs/specpulse-demo.gif" alt="SpecPulse live interactive walkthrough on calcom/cal.com: CLI zero-token analysis, Clean 3-Tier HLD, Zero-Reset Element Inspector, OOP/UML, Sequence Lifelines, Prisma ERD, Mermaid DSL, and 19 themes" width="100%" />
 </p>
 <p align="center">
-  <em>Real-world run on <a href="https://github.com/calcom/cal.com">calcom/cal.com</a> (<code>apps/api/v2</code> + <code>packages/prisma/schema.prisma</code>): 524 modules folded into a clean 3-tier HLD (Ingress -> Domain Subsystems -> PostgreSQL / Redis / Async Queue / Stripe), 619 OOP classes, 100 Prisma models, 118 rule findings, and 58 ranked slices generated offline with <strong>0 LLM tokens</strong>.</em>
+  <em>Interactive 23s walkthrough on <a href="https://github.com/calcom/cal.com">calcom/cal.com</a> (<code>apps/api/v2</code> + <code>packages/prisma/schema.prisma</code>): 524 modules folded into a clean 3-tier HLD (Ingress -> Domain Subsystems -> PostgreSQL / Redis / Async Queue / Stripe), 619 OOP classes, 100 Prisma models, 118 rule findings, and 58 ranked slices generated offline with <strong>0 LLM tokens</strong>.</em>
 </p>
 
 ---
