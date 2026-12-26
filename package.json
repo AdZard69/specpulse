@@ -1,0 +1,20 @@
+{
+  "name": "specpulse",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local-first & Git-tracked System Design Control Plane, OOP/LLD Visualizer, and Anti-Bloat Guardrail",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "npm run build -w @specpulse/schema && npm run build -w @specpulse/store && npm run build -w @specpulse/analyzer && npm run build -w @specpulse/cli && npm run build -w @specpulse/mcp && npm run build -w @specpulse/studio",
+    "test": "npm run build && npm run test -w @specpulse/schema && npm run test -w @specpulse/store && npm run test -w @specpulse/analyzer && npm run test -w @specpulse/cli && npm run test -w @specpulse/mcp",
+    "typecheck": "npm run build && npm run typecheck --workspaces --if-present",
+    "studio:dev": "npm run dev --workspace=@specpulse/studio",
+    "specpulse": "node packages/cli/dist/bin.js"
+  }
+}
